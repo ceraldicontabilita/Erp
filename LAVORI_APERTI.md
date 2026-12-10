@@ -10,4 +10,4 @@ Ogni voce si riverifica sul database prima di usarla.
 6. **Cerca ovunque**: trova le pagine; fornitori, fatture, estratti e movimenti si aggiungono con le loro pagine.
 7. **Tipi del database completi**: `src/lib/database.types.ts` copre solo ciò che il sito legge oggi; la generazione completa (`supabase gen types`) richiede il token del progetto nei segreti del repository.
 8. **Pacchetto principale da 570 kB** (170 kB compressi): dividere supabase-js e Radix in pacchetti separati.
-9. **Render**: quando il sito copre le pagine, il titolare cambia repository, comando di build (`npm ci && npm run build`), cartella pubblicata (`dist`) e aggiunge la riscrittura di tutti gli indirizzi verso `index.html` (cap. 1).
+9. **Render**: il sito nuovo è in anteprima su un servizio separato (`erp-anteprima`, file `render.yaml`), con un indirizzo di prova per ogni pull request. Ogni modifica unita aggiunge una voce in `src/novita.ts`. Quando il sito copre le pagine, il titolare cambia repository, comando di build (`npm ci && npm run build`), cartella pubblicata (`dist`) e aggiunge la riscrittura di tutti gli indirizzi verso `index.html` (cap. 1).

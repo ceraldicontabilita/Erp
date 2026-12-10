@@ -517,6 +517,7 @@ export const NAVIGAZIONE: MacroCategoria[] = [
       {
         titolo: 'Impostazioni',
         pagine: [
+          { titolo: 'Novità del sito nuovo', percorso: '/archivio/impostazioni/novita', pronta: true },
           { titolo: 'Utenti e accessi', percorso: '/archivio/impostazioni/utenti-e-accessi', vecchio: 's10/utenti', pronta: false },
           { titolo: 'Collegamenti', percorso: '/archivio/impostazioni/collegamenti', vecchio: 's10/collegamenti', pronta: false },
           { titolo: 'Sistema', percorso: '/archivio/impostazioni/sistema', vecchio: 's10/sistema', pronta: false },

@@ -17,6 +17,7 @@ import { Route as GestionaleEstrattiContoRouteImport } from './routes/_gestional
 import { Route as GestionaleOggiRouteImport } from './routes/_gestionale/oggi'
 import { Route as GestionaleEstrattiContoArchivioRouteImport } from './routes/_gestionale/estratti-conto_.archivio'
 import { Route as GestionaleMacroSottoSplatRouteImport } from './routes/_gestionale/$macro/$sotto/$'
+import { Route as GestionaleArchivioImpostazioniNovitaRouteImport } from './routes/_gestionale/archivio/impostazioni/novita'
 import { Route as GestionaleContabilitaPrimaNotaPrimaNotaRouteImport } from './routes/_gestionale/contabilita/prima-nota/prima-nota'
 
 const IndexRoute = IndexRouteImport.update({
@@ -60,6 +61,12 @@ const GestionaleMacroSottoSplatRoute =
     path: '/$sotto/$',
     getParentRoute: () => GestionaleMacroRoute,
   } as any)
+const GestionaleArchivioImpostazioniNovitaRoute =
+  GestionaleArchivioImpostazioniNovitaRouteImport.update({
+    id: '/archivio/impostazioni/novita',
+    path: '/archivio/impostazioni/novita',
+    getParentRoute: () => GestionaleRoute,
+  } as any)
 const GestionaleContabilitaPrimaNotaPrimaNotaRoute =
   GestionaleContabilitaPrimaNotaPrimaNotaRouteImport.update({
     id: '/contabilita/prima-nota/prima-nota',
@@ -75,6 +82,7 @@ export interface FileRoutesByFullPath {
   '/oggi': typeof GestionaleOggiRoute
   '/estratti-conto/archivio': typeof GestionaleEstrattiContoArchivioRoute
   '/$macro/$sotto/$': typeof GestionaleMacroSottoSplatRoute
+  '/archivio/impostazioni/novita': typeof GestionaleArchivioImpostazioniNovitaRoute
   '/contabilita/prima-nota/prima-nota': typeof GestionaleContabilitaPrimaNotaPrimaNotaRoute
 }
 export interface FileRoutesByTo {
@@ -85,6 +93,7 @@ export interface FileRoutesByTo {
   '/oggi': typeof GestionaleOggiRoute
   '/estratti-conto/archivio': typeof GestionaleEstrattiContoArchivioRoute
   '/$macro/$sotto/$': typeof GestionaleMacroSottoSplatRoute
+  '/archivio/impostazioni/novita': typeof GestionaleArchivioImpostazioniNovitaRoute
   '/contabilita/prima-nota/prima-nota': typeof GestionaleContabilitaPrimaNotaPrimaNotaRoute
 }
 export interface FileRoutesById {
@@ -97,6 +106,7 @@ export interface FileRoutesById {
   '/_gestionale/oggi': typeof GestionaleOggiRoute
   '/_gestionale/estratti-conto_/archivio': typeof GestionaleEstrattiContoArchivioRoute
   '/_gestionale/$macro/$sotto/$': typeof GestionaleMacroSottoSplatRoute
+  '/_gestionale/archivio/impostazioni/novita': typeof GestionaleArchivioImpostazioniNovitaRoute
   '/_gestionale/contabilita/prima-nota/prima-nota': typeof GestionaleContabilitaPrimaNotaPrimaNotaRoute
 }
 export interface FileRouteTypes {
@@ -109,6 +119,7 @@ export interface FileRouteTypes {
     | '/oggi'
     | '/estratti-conto/archivio'
     | '/$macro/$sotto/$'
+    | '/archivio/impostazioni/novita'
     | '/contabilita/prima-nota/prima-nota'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -119,6 +130,7 @@ export interface FileRouteTypes {
     | '/oggi'
     | '/estratti-conto/archivio'
     | '/$macro/$sotto/$'
+    | '/archivio/impostazioni/novita'
     | '/contabilita/prima-nota/prima-nota'
   id:
     | '__root__'
@@ -130,6 +142,7 @@ export interface FileRouteTypes {
     | '/_gestionale/oggi'
     | '/_gestionale/estratti-conto_/archivio'
     | '/_gestionale/$macro/$sotto/$'
+    | '/_gestionale/archivio/impostazioni/novita'
     | '/_gestionale/contabilita/prima-nota/prima-nota'
   fileRoutesById: FileRoutesById
 }
@@ -197,6 +210,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GestionaleMacroSottoSplatRouteImport
       parentRoute: typeof GestionaleMacroRoute
     }
+    '/_gestionale/archivio/impostazioni/novita': {
+      id: '/_gestionale/archivio/impostazioni/novita'
+      path: '/archivio/impostazioni/novita'
+      fullPath: '/archivio/impostazioni/novita'
+      preLoaderRoute: typeof GestionaleArchivioImpostazioniNovitaRouteImport
+      parentRoute: typeof GestionaleRoute
+    }
     '/_gestionale/contabilita/prima-nota/prima-nota': {
       id: '/_gestionale/contabilita/prima-nota/prima-nota'
       path: '/contabilita/prima-nota/prima-nota'
@@ -224,6 +244,7 @@ interface GestionaleRouteChildren {
   GestionaleEstrattiContoRoute: typeof GestionaleEstrattiContoRoute
   GestionaleOggiRoute: typeof GestionaleOggiRoute
   GestionaleEstrattiContoArchivioRoute: typeof GestionaleEstrattiContoArchivioRoute
+  GestionaleArchivioImpostazioniNovitaRoute: typeof GestionaleArchivioImpostazioniNovitaRoute
   GestionaleContabilitaPrimaNotaPrimaNotaRoute: typeof GestionaleContabilitaPrimaNotaPrimaNotaRoute
 }
 
@@ -232,6 +253,8 @@ const GestionaleRouteChildren: GestionaleRouteChildren = {
   GestionaleEstrattiContoRoute: GestionaleEstrattiContoRoute,
   GestionaleOggiRoute: GestionaleOggiRoute,
   GestionaleEstrattiContoArchivioRoute: GestionaleEstrattiContoArchivioRoute,
+  GestionaleArchivioImpostazioniNovitaRoute:
+    GestionaleArchivioImpostazioniNovitaRoute,
   GestionaleContabilitaPrimaNotaPrimaNotaRoute:
     GestionaleContabilitaPrimaNotaPrimaNotaRoute,
 }

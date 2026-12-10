@@ -1,0 +1,26 @@
+// Le novità del sito nuovo, dalla più recente: una voce per ogni modifica unita, scritta per il titolare.
+export type Novita = { data: string; titolo: string; righe: string[] }
+
+export const NOVITA: Novita[] = [
+  {
+    data: '2026-12-10',
+    titolo: 'Indirizzo di anteprima e pagina Novità',
+    righe: [
+      'Il sito nuovo si vede a un suo indirizzo di anteprima e si aggiorna da solo a ogni modifica unita.',
+      'Ogni proposta di modifica ha anche un indirizzo di prova, per vederla prima di unirla.',
+      'Questa pagina raccoglie cosa cambia, man mano.',
+    ],
+  },
+  {
+    data: '2026-12-10',
+    titolo: 'Primo sito: accesso, menu, Oggi, Estratti conto, Prima nota',
+    righe: [
+      'Accesso con email e password, recupero della password.',
+      'Menu a 13 sezioni; su telefono barra in basso con Oggi, Carica, Estratti, Pagamenti e Altro.',
+      'Oggi: da caricare, da fare, scadenze dei prossimi 15 giorni.',
+      'Estratti conto: conto, mese o trimestre, ricerca; in alto solo ciò che manca.',
+      'Prima nota cassa, banca e SumUp: saldo iniziale, totale del mese, saldo finale da riportare.',
+      'Le pagine non ancora rifatte si aprono nel sito attuale.',
+    ],
+  },
+]

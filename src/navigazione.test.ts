@@ -33,3 +33,10 @@ describe('navigazione.ts', () => {
     expect(percorsoDaVecchio('#access_token=x&type=recovery')).toBeNull()
   })
 })
+
+describe('casa delle pagine', () => {
+  it('ogni pagina pronta sta nella macro categoria del suo indirizzo', () => {
+    const fuori = TUTTE_LE_PAGINE.filter((p) => p.pronta && !p.percorso.startsWith(`/${p.macro.id}`))
+    expect(fuori.map((p) => p.titolo)).toEqual([])
+  })
+})
