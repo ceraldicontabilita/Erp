@@ -1,0 +1,13 @@
+# Lavori aperti
+
+Ogni voce si riverifica sul database prima di usarla.
+
+1. **Promemoria estratto Nexi (e altri documenti portati dal titolare)** — cap. 1B «Documenti che porta il titolare». Serve la tabella `promemoria_documenti` letta da `da_caricare_interna()`: è una modifica al database, si fa solo col sì del titolare. Oggi l'estratto Nexi 9998 di novembre 2026 manca e nessun avviso lo dice; la pagina Estratti conto mostra solo «Caricato fino al 31/10/2026».
+2. **Testi di `cose_da_guardare()` con numeri all'inglese** («8,656.69 €», «1,450.05 €»): si corregge nella funzione del database, non nel sito.
+3. **Motore di importazione nel sito nuovo** (cap. 4): oggi «Carica» apre Importa del sito attuale.
+4. **Ogni riga si apre sul suo originale** (cap. 11): in Estratti conto e Prima nota le righe non aprono ancora fattura, corrispettivo o estratto. Serve il visualizzatore della fattura (`fattura-xml` + `FoglioStileAssoSoftware.xsl`) e i collegamenti per riga.
+5. **Pagine d'ingresso con il numero per sotto categoria** (cap. 1A): ora elencano le pagine; i numeri arrivano con le pagine di ogni area.
+6. **Cerca ovunque**: trova le pagine; fornitori, fatture, estratti e movimenti si aggiungono con le loro pagine.
+7. **Tipi del database completi**: `src/lib/database.types.ts` copre solo ciò che il sito legge oggi; la generazione completa (`supabase gen types`) richiede il token del progetto nei segreti del repository.
+8. **Pacchetto principale da 570 kB** (170 kB compressi): dividere supabase-js e Radix in pacchetti separati.
+9. **Render**: quando il sito copre le pagine, il titolare cambia repository, comando di build (`npm ci && npm run build`), cartella pubblicata (`dist`) e aggiunge la riscrittura di tutti gli indirizzi verso `index.html` (cap. 1).

@@ -1,0 +1,126 @@
+/* Colori del gestionale (design system esistente): crema, inchiostro, terracotta per l'area contabile;
+   salvia per Personale, Cucina, Menu e B&B. La grafica della base shadcn-admin non si usa. */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url(/fonts/PlusJakartaSans-latin.woff2) format('woff2');
+}
+
+:root {
+  --radius: 0.75rem;
+  --crema: #faf7f0;
+  --crema-2: #f3eee4;
+  --carta: #fffefb;
+  --inchiostro: #2a3329;
+  --muto: #5f6a5d;
+  --tenue: #8a9387;
+  --linea: #e6e0d4;
+  --linea-forte: #d6cfc0;
+  --terracotta: #a8502c;
+  --terracotta-scuro: #8a3f20;
+  --terracotta-chiaro: #f6e6dc;
+  --salvia: #3f5a4e;
+  --salvia-chiaro: #e8efe9;
+  --rosso: #b3261e;
+  --rosso-chiaro: #fbe6e2;
+  --rosso-linea: #f3cfc8;
+  --rosso-testo: #8f3829;
+  --giallo: #7d5526;
+  --giallo-chiaro: #f7ecdc;
+  --giallo-linea: #ecd6b8;
+  --verde: #2f7a4f;
+  --verde-chiaro: #e2efe8;
+  --verde-linea: #c2ddd0;
+  --info: #56442d;
+  --info-chiaro: #f3ead9;
+  --info-linea: #e7d6b9;
+
+  /* variabili della base, mappate sui colori del gestionale */
+  --background: var(--crema);
+  --foreground: var(--inchiostro);
+  --card: var(--carta);
+  --card-foreground: var(--inchiostro);
+  --popover: var(--carta);
+  --popover-foreground: var(--inchiostro);
+  --primary: var(--terracotta);
+  --primary-foreground: #ffffff;
+  --secondary: var(--crema-2);
+  --secondary-foreground: var(--inchiostro);
+  --muted: var(--crema-2);
+  --muted-foreground: var(--muto);
+  --accent: var(--crema);
+  --accent-foreground: var(--inchiostro);
+  --destructive: var(--rosso);
+  --border: var(--linea);
+  --input: var(--linea-forte);
+  --ring: var(--terracotta);
+  --sidebar: var(--crema-2);
+  --sidebar-foreground: var(--inchiostro);
+  --sidebar-primary: var(--terracotta);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--carta);
+  --sidebar-accent-foreground: var(--terracotta-scuro);
+  --sidebar-border: var(--linea);
+  --sidebar-ring: var(--terracotta);
+}
+
+@theme inline {
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-crema: var(--crema);
+  --color-crema-2: var(--crema-2);
+  --color-carta: var(--carta);
+  --color-inchiostro: var(--inchiostro);
+  --color-muto: var(--muto);
+  --color-tenue: var(--tenue);
+  --color-linea: var(--linea);
+  --color-linea-forte: var(--linea-forte);
+  --color-terracotta: var(--terracotta);
+  --color-terracotta-scuro: var(--terracotta-scuro);
+  --color-terracotta-chiaro: var(--terracotta-chiaro);
+  --color-salvia: var(--salvia);
+  --color-rosso: var(--rosso);
+  --color-rosso-chiaro: var(--rosso-chiaro);
+  --color-rosso-linea: var(--rosso-linea);
+  --color-rosso-testo: var(--rosso-testo);
+  --color-giallo: var(--giallo);
+  --color-giallo-chiaro: var(--giallo-chiaro);
+  --color-giallo-linea: var(--giallo-linea);
+  --color-verde: var(--verde);
+  --color-verde-chiaro: var(--verde-chiaro);
+  --color-verde-linea: var(--verde-linea);
+  --color-info: var(--info);
+  --color-info-chiaro: var(--info-chiaro);
+  --color-info-linea: var(--info-linea);
+}
