@@ -14,6 +14,7 @@ export type Database = {
       movimenti_banca: Tabella<{ id: number; estratto_id: string; conto_id: string; riga: number; data_contabile: string; data_valuta: string | null; importo: number; descrizione: string }>
       carte_movimenti: Tabella<{ documento_id: string; ordine: number; carta: string; data: string; descrizione: string; importo: number }>
       paypal_movimenti: Tabella<{ transaction_id: string; data: string; tipo: string | null; controparte: string | null; email: string | null; valuta: string; lordo: number | null; tariffa: number | null; netto: number; fonte: string; documento_id: string | null; movimento_banca_id: number | null; creato_il: string }>
+      fatture_estere: Tabella<{ documento_id: string; fornitore: string | null; numero: string | null; data: string | null; totale: number | null; valuta: string | null; estratto_carta_id: string | null; estratto_carta_riga: number | null; paypal_id: string | null }>
       movimenti_sumup: Tabella<{ codice: string; data: string; riferimento: string; importo: number; saldo: number | null; fonte: string; creato_il: string }>
     }
     Views: {

@@ -4,14 +4,15 @@ import { Search } from 'lucide-react'
 import { SITO_ATTUALE } from '@/navigazione'
 import { data as fData, euro, intervalloMesi, inizioTrimestre, meseOggi, nomeMese, nomeTrimestre, numero, spostaMese } from '@/lib/formato'
 import { dati, db } from '@/lib/supabase'
-import { cn } from '@/lib/utils'
 import { FreccePeriodo } from '@/components/comuni/frecce-periodo'
 import { Lettura } from '@/components/comuni/lettura'
-import { Stato } from '@/components/comuni/stato'
+import { Avviso, Stato } from '@/components/comuni/stato'
+import { Button } from '@/components/ui/button'
 import { Vai } from '@/components/vai'
 
 type ContoId = 'bpm-5462' | 'nexi-9998' | 'paypal' | 'sumup'
-type Riga = { data: string; descrizione: string; importo: number; spiegazione?: string | null }
+/** Un pagamento fatto: a chi, quanto, e il documento che lo giustifica. */
+type Pagamento = { data: string; a: string; importo: number; prova: string | null; manca?: 'fattura' | 'spiegazione' }
 
 /** Conti aperti. I conti e le carte chiusi stanno nell'archivio degli estratti. */
 const CONTI: { id: ContoId; nome: string; estratto?: string; automatico?: boolean }[] = [
@@ -21,7 +22,7 @@ const CONTI: { id: ContoId; nome: string; estratto?: string; automatico?: boolea
   { id: 'sumup', nome: 'SumUp', automatico: true },
 ]
 
-type Ricerca = { conto: ContoId; periodo: 'mese' | 'trimestre'; mese: string; cerca: string }
+type Ricerca = { conto: ContoId; periodo: 'mese' | 'trimestre'; mese: string; cerca: string; solo: boolean }
 
 export const Route = createFileRoute('/_gestionale/estratti-conto')({
   validateSearch: (s: Record<string, unknown>): Ricerca => ({
@@ -29,6 +30,7 @@ export const Route = createFileRoute('/_gestionale/estratti-conto')({
     periodo: s.periodo === 'trimestre' ? 'trimestre' : 'mese',
     mese: typeof s.mese === 'string' && /^\d{4}-\d{2}$/.test(s.mese) ? s.mese : spostaMese(meseOggi(), -1),
     cerca: typeof s.cerca === 'string' ? s.cerca : '',
+    solo: s.solo === true || s.solo === 'true',
   }),
   component: EstrattiConto,
 })
@@ -40,29 +42,46 @@ function ultimoGiorno(al: string): string {
   return d.toISOString().slice(0, 10)
 }
 
-async function movimenti(conto: ContoId, dal: string, al: string): Promise<Riga[]> {
+async function pagamenti(conto: ContoId, dal: string, al: string): Promise<Pagamento[]> {
   if (conto === 'bpm-5462') {
     const c = await db.from('conti').select('id').like('iban', '%5462').maybeSingle()
     if (c.error) throw new Error(c.error.message)
     if (!c.data) throw new Error('Conto Banco BPM 5462 non trovato')
     const contoId = c.data.id
     const [m, s] = await Promise.all([
-      db.from('movimenti_banca').select('id,data_contabile,importo,descrizione,riga').eq('conto_id', contoId).gte('data_contabile', dal).lt('data_contabile', al).order('data_contabile').order('riga'),
+      db.from('movimenti_banca').select('id,data_contabile,importo,descrizione,riga').eq('conto_id', contoId).lt('importo', 0).gte('data_contabile', dal).lt('data_contabile', al).order('data_contabile').order('riga'),
       db.from('banca_movimenti_spiegati').select('id,spiegazione').gte('data_contabile', dal).lt('data_contabile', al),
     ])
     const spieg = new Map(dati(s).map((x) => [x.id, x.spiegazione]))
-    return dati(m).map((r) => ({ data: r.data_contabile, descrizione: r.descrizione, importo: r.importo, spiegazione: spieg.get(r.id) ?? null }))
+    return dati(m).map((r) => {
+      const prova = spieg.get(r.id) ?? null
+      return { data: r.data_contabile, a: r.descrizione, importo: -r.importo, prova, manca: prova ? undefined : 'spiegazione' }
+    })
   }
   if (conto === 'nexi-9998') {
-    const r = dati(await db.from('carte_movimenti').select('data,descrizione,importo,ordine').eq('carta', '9998').gte('data', dal).lt('data', al).order('data').order('ordine'))
-    return r.map((x) => ({ data: x.data, descrizione: x.descrizione, importo: x.importo }))
+    // sull'estratto della carta un importo positivo è una spesa; la fattura (estera) è legata alla riga dell'estratto
+    const r = dati(await db.from('carte_movimenti').select('documento_id,ordine,data,descrizione,importo').eq('carta', '9998').gt('importo', 0).gte('data', dal).lt('data', al).order('data').order('ordine'))
+    const docs = [...new Set(r.map((x) => x.documento_id))]
+    const fe = docs.length ? dati(await db.from('fatture_estere').select('fornitore,numero,estratto_carta_id,estratto_carta_riga').in('estratto_carta_id', docs)) : []
+    const fattura = new Map(fe.map((f) => [`${f.estratto_carta_id}|${f.estratto_carta_riga}`, `Fattura ${f.numero ?? ''} · ${f.fornitore ?? ''}`]))
+    return r.map((x) => {
+      const prova = fattura.get(`${x.documento_id}|${x.ordine}`) ?? null
+      return { data: x.data, a: x.descrizione, importo: x.importo, prova, manca: prova ? undefined : 'fattura' }
+    })
   }
   if (conto === 'paypal') {
-    const r = dati(await db.from('paypal_movimenti').select('data,tipo,controparte,netto').gte('data', dal).lt('data', al).order('data'))
-    return r.map((x) => ({ data: x.data, descrizione: [x.controparte, x.tipo].filter(Boolean).join(' · '), importo: x.netto }))
+    // le ricariche dalla banca verso PayPal non sono pagamenti: si mostrano solo i pagamenti fatti
+    const r = dati(await db.from('paypal_movimenti').select('transaction_id,data,tipo,controparte,netto,documento_id').lt('netto', 0).gte('data', dal).lt('data', al).order('data'))
+    const ids = r.map((x) => x.transaction_id)
+    const fe = ids.length ? dati(await db.from('fatture_estere').select('fornitore,numero,paypal_id').in('paypal_id', ids)) : []
+    const fattura = new Map(fe.map((f) => [f.paypal_id, `Fattura ${f.numero ?? ''} · ${f.fornitore ?? ''}`]))
+    return r.map((x) => {
+      const prova = fattura.get(x.transaction_id) ?? (x.documento_id ? 'Documento collegato' : null)
+      return { data: x.data, a: x.controparte ?? x.tipo ?? 'Pagamento PayPal', importo: -x.netto, prova, manca: prova ? undefined : 'fattura' }
+    })
   }
-  const r = dati(await db.from('movimenti_sumup').select('data,riferimento,importo').gte('data', dal).lt('data', al).order('data'))
-  return r.map((x) => ({ data: x.data, descrizione: x.riferimento, importo: x.importo }))
+  const r = dati(await db.from('movimenti_sumup').select('data,riferimento,importo').lt('importo', 0).gte('data', dal).lt('data', al).order('data'))
+  return r.map((x) => ({ data: x.data, a: x.riferimento, importo: -x.importo, prova: null }))
 }
 
 function EstrattiConto() {
@@ -86,12 +105,12 @@ function EstrattiConto() {
       return m
     },
   })
-  const q = useQuery({ queryKey: ['estratti-movimenti', s.conto, dal, al], queryFn: () => movimenti(s.conto, dal, al) })
+  const q = useQuery({ queryKey: ['estratti-pagamenti', s.conto, dal, al], queryFn: () => pagamenti(s.conto, dal, al) })
 
   const fine = conto.estratto ? coperture.data?.get(conto.estratto) : undefined
   const testo = s.cerca.trim().toLowerCase()
-  const filtra = (r: Riga[]) =>
-    testo ? r.filter((x) => x.descrizione.toLowerCase().includes(testo) || numero(Math.abs(x.importo)).includes(testo) || String(Math.abs(x.importo)).includes(testo.replace(',', '.'))) : r
+  const filtra = (r: Pagamento[]) =>
+    r.filter((x) => (!s.solo || x.manca) && (!testo || x.a.toLowerCase().includes(testo) || (x.prova ?? '').toLowerCase().includes(testo) || numero(x.importo).includes(testo) || String(x.importo).includes(testo.replace(',', '.'))))
 
   return (
     <>
@@ -99,7 +118,7 @@ function EstrattiConto() {
 
       <div className='mt-4 flex gap-1.5 overflow-x-auto pb-0.5'>
         {CONTI.map((c) => (
-          <button key={c.id} type='button' aria-pressed={c.id === s.conto} onClick={() => vai({ conto: c.id, cerca: '' })}
+          <button key={c.id} type='button' aria-pressed={c.id === s.conto} onClick={() => vai({ conto: c.id, cerca: '', solo: false })}
             className='h-11 flex-none rounded-full border border-linea-forte bg-carta px-4 font-semibold aria-pressed:border-inchiostro aria-pressed:bg-inchiostro aria-pressed:text-white'>
             {c.nome}
           </button>
@@ -126,7 +145,7 @@ function EstrattiConto() {
         </label>
       </div>
 
-      <p className='mt-3 mb-2'>
+      <p className='mt-3'>
         {conto.automatico ? (
           <Stato tono='ok'>Arriva da solo ogni ora</Stato>
         ) : fine ? (
@@ -136,34 +155,46 @@ function EstrattiConto() {
         )}
       </p>
 
+      {q.data && q.data.some((p) => p.manca) && (
+        <Avviso
+          tono='giallo'
+          azione={
+            <Button variant='outline' className='h-11 bg-carta' onClick={() => vai({ solo: !s.solo })}>
+              {s.solo ? 'Mostra tutti' : 'Mostra solo questi'}
+            </Button>
+          }
+        >
+          {(() => {
+            const n = q.data.filter((p) => p.manca).length
+            const f = q.data.some((p) => p.manca === 'fattura')
+            return `${n} ${n === 1 ? 'pagamento' : 'pagamenti'} senza ${f ? 'fattura' : 'spiegazione'}`
+          })()}
+        </Avviso>
+      )}
+
       <Lettura q={q} vuoto={(d) => filtra(d).length === 0}>
         {(d) => {
           const righe = filtra(d)
-          const entrate = righe.filter((r) => r.importo > 0).reduce((t, r) => t + r.importo, 0)
-          const uscite = righe.filter((r) => r.importo < 0).reduce((t, r) => t + r.importo, 0)
+          const totale = righe.reduce((t, r) => t + r.importo, 0)
           return (
             <>
-              <p className='mb-2 text-sm text-muto'>
-                {righe.length} movimenti · entrate <span className='num'>{euro(entrate)}</span> · uscite <span className='num'>{euro(uscite)}</span>
+              <p className='mt-3 mb-2 text-sm text-muto'>
+                {righe.length} {righe.length === 1 ? 'pagamento' : 'pagamenti'} · <span className='num'>{euro(totale)}</span>
               </p>
               <div className='overflow-hidden rounded-xl border bg-carta'>
                 {righe.map((r, i) => (
-                  <div key={i} className='grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 border-b px-3 py-2.5 last:border-b-0 lg:grid-cols-[104px_minmax(0,1fr)_140px] lg:items-center lg:px-4'>
+                  <div key={i} className='grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 border-b px-3 py-2.5 last:border-b-0 lg:grid-cols-[104px_minmax(0,1fr)_120px] lg:items-center lg:px-4'>
                     <span className='num text-[13px] text-muto lg:text-base lg:text-inchiostro'>{fData(r.data)}</span>
-                    <span className={cn('num text-right lg:order-3', r.importo > 0 && 'text-verde')}>
-                      {r.importo > 0 ? '+' : ''}
-                      {numero(r.importo)} €
-                    </span>
-                    <div className='col-span-2 min-w-0 lg:col-span-1 lg:order-2'>
-                      <div className='font-semibold break-words lg:font-normal'>{r.descrizione}</div>
-                      {s.conto === 'bpm-5462' &&
-                        (r.spiegazione ? (
-                          <div className='text-[13px] text-muto'>{r.spiegazione}</div>
-                        ) : (
-                          <a href={`${SITO_ATTUALE}#/s3/collegare`} target='_blank' rel='noopener' className='mt-1 inline-block'>
-                            <Stato tono='giallo'>Da spiegare</Stato>
-                          </a>
-                        ))}
+                    <span className='num text-right lg:order-3'>{numero(r.importo)} €</span>
+                    <div className='col-span-2 min-w-0 lg:order-2 lg:col-span-1'>
+                      <div className='font-semibold break-words lg:font-normal'>{r.a}</div>
+                      {r.prova ? (
+                        <div className='text-[13px] text-muto'>{r.prova}</div>
+                      ) : r.manca ? (
+                        <a href={`${SITO_ATTUALE}#/${r.manca === 'fattura' ? 's2/estere' : 's3/collegare'}`} target='_blank' rel='noopener' className='mt-1 inline-block'>
+                          <Stato tono='giallo'>{r.manca === 'fattura' ? 'Senza fattura' : 'Da spiegare'}</Stato>
+                        </a>
+                      ) : null}
                     </div>
                   </div>
                 ))}

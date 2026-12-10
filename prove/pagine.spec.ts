@@ -16,6 +16,15 @@ const COSE = { voci: [
   { chiave: 'unilav_da_vedere', pagina: 's11/anagrafica', quanti: 1, titolo: '1 comunicazioni di lavoro da vedere', gravita: 'info', dettaglio: '' },
 ] }
 
+// estratto Nexi 9998 di ottobre 2026 (righe vere): quattro pagamenti Anthropic e uno Subito, nessuna fattura collegata
+const CARTA_OTTOBRE = [
+  { documento_id: 'c1a7', ordine: 1, data: '2026-10-02', descrizione: 'Anthropic San Francisco U', importo: 11.39 },
+  { documento_id: 'c1a7', ordine: 2, data: '2026-10-02', descrizione: 'Anthropic San Francisco U', importo: 11.19 },
+  { documento_id: 'c1a7', ordine: 3, data: '2026-10-04', descrizione: 'Anthropic San Francisco U', importo: 11.29 },
+  { documento_id: 'c1a7', ordine: 4, data: '2026-10-05', descrizione: 'Anthropic San Francisco U', importo: 11.3 },
+  { documento_id: 'c1a7', ordine: 5, data: '2026-10-07', descrizione: 'Subito Milano', importo: 31.6 },
+]
+
 async function preparaPagina(page: Page) {
   const sessione = { access_token: 'prova', refresh_token: 'prova', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, user: { id: 'u', aud: 'authenticated', role: 'authenticated', email: 'titolare@esempio.it', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01' } }
   await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [CHIAVE_SESSIONE, JSON.stringify(sessione)])
@@ -35,7 +44,9 @@ async function preparaPagina(page: Page) {
     }
     if (p.endsWith('/cassa_riporti')) return json([{ importo: 3500 }])
     if (p.endsWith('/conti')) return json({ id: 'bpm' })
-    if (p.endsWith('/movimenti_banca')) return json(VERI.movimenti.filter((r: { data_contabile: string }) => r.data_contabile.startsWith('2026-11')))
+    if (p.endsWith('/movimenti_banca')) return json(VERI.movimenti.filter((r: { data_contabile: string; importo: number }) => r.data_contabile.startsWith('2026-11') && r.importo < 0))
+    if (p.endsWith('/carte_movimenti')) return json(CARTA_OTTOBRE)
+    if (p.endsWith('/fatture_estere')) return json([])
     if (p.endsWith('/banca_movimenti_spiegati')) return json(VERI.spiegati)
     if (p.endsWith('/estratti_documenti')) return json([{ conto: 'conto IT13X0503403406000000005462', al: '2026-11-30' }, { conto: 'carta finale 9998', al: '2026-10-31' }])
     return json([])
@@ -62,11 +73,21 @@ test('Estratti conto', async ({ page }, info) => {
   await preparaPagina(page)
   await page.goto('/estratti-conto?conto=bpm-5462&mese=2026-11')
   await expect(page.getByText('Caricato fino al 30/11/2026')).toBeVisible()
-  await expect(page.getByText('40 movimenti')).toBeVisible()
+  // solo i pagamenti fatti, niente entrate
+  await expect(page.getByText('32 pagamenti')).toBeVisible()
+  await expect(page.getByText('7 pagamenti senza spiegazione')).toBeVisible()
   await page.getByPlaceholder('Cerca testo o importo').fill('assegno')
-  await expect(page.getByText('6 movimenti')).toBeVisible()
+  await expect(page.getByText('6 pagamenti')).toBeVisible()
   await senzaScorrimentoLaterale(page)
   await page.screenshot({ path: `prove/foto/estratti-${info.project.name}.png`, fullPage: true })
+})
+
+test('Estratti conto: la carta Nexi avvisa dei pagamenti senza fattura', async ({ page }) => {
+  await preparaPagina(page)
+  await page.goto('/estratti-conto?conto=nexi-9998&mese=2026-10')
+  await expect(page.getByText('5 pagamenti senza fattura')).toBeVisible()
+  await expect(page.getByText('Senza fattura', { exact: true })).toHaveCount(5)
+  await expect(page.getByText('76,77 €')).toBeVisible()
 })
 
 test('Prima nota cassa: saldo iniziale, totali e saldo finale', async ({ page }, info) => {
