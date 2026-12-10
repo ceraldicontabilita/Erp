@@ -22,7 +22,14 @@ Il titolare non è un tecnico. Con lui valgono queste regole:
 5. Eliminazioni, pagamenti, invii e pubblicazioni: solo con il suo sì esplicito, detto in chat.
 6. Tieni il codice pulito: niente codice commentato, logiche superate o pagine morte.
 
-**Le pagine sono relazionali.** Ogni numero, nome o riga si apre sul dato da cui nasce, e da lì si risale a documento originale, fattura, pagamento, lotto. Una pagina non ha dati suoi: legge e collega quelli del database (cap. 11).
+**Le cose fondamentali (valgono per tutto il documento; il dettaglio è nei capitoli indicati):**
+
+1. **Il database resta quello che c'è.** Non si ricrea e non si copiano i dati altrove. Il sito lo legge e lo scrive solo con le funzioni esistenti. Le regole di calcolo stanno nel database: non si riscrivono, si usano (cap. 2, 3, 6, 9A). Se un dato nel database è sbagliato, si corregge nel database, mai nel sito.
+2. **Le pagine sono relazionali.** Ogni numero, nome o riga si apre sul dato da cui nasce, e da lì si risale a documento originale, fattura, pagamento, lotto. Una pagina non ha dati suoi: legge e collega quelli del database (cap. 11).
+3. **Dal lotto all'etichetta.** Se si crea un lotto da una ricetta, si stampa su foglio 80 × 290 mm con, per ogni ingrediente, nome canonico, fornitore, numero e data della fattura usata (cap. 12, «Etichetta del lotto prodotto»).
+4. **Ogni parte si chiude con una prova** scritta nel capitolo (per esempio: produrre una ricetta di prova e controllare l'etichetta contro il magazzino; saldo cassa nuovo = vecchio al centesimo).
+
+Questo documento è l'unica istruzione: non esistono altri prompt da affiancare. Se qualcosa non è scritto qui, non è deciso: si verifica sul database o si chiede al titolare.
 
 ## 1. Con cosa si costruisce il sito nuovo
 
