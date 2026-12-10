@@ -247,6 +247,79 @@ La grafica **non** è quella della base grafica scelta: il titolare non la vuole
 - tablet e telefono: il menu diventa una barra in basso con le macro categorie più usate (Oggi, Carica, Estratti conto, Pagamenti) e «Altro»;
 - prima di costruire altre pagine, **un'anteprima su tre schermate** (Oggi, Estratti conto, una tabella) da far vedere al titolare: se non gli piace si cambia lì, non dopo 126 pagine.
 
+## 1B. Cose che il sito fa oltre alle pagine (non dimenticarle)
+
+Le pagine dell'appendice non bastano: nel sito attuale ci sono comportamenti e file che non stanno in nessuna scheda. Se non li ricostruisci, il sito nuovo funziona a metà. Ricavati dal codice (`src/js`, `public/`, `android-cassa/`) e dal database il 10/12/2026.
+
+### Accesso e permessi
+
+- **Accesso del titolare**: Supabase Auth con email e password. Il pulsante «Esci» chiude la sessione.
+- **Password dimenticata**: il sito manda il link di recupero per email (`resetPasswordForEmail`, ritorno all'indirizzo del sito). Quando si apre un indirizzo con `type=recovery` il sito mostra la schermata «nuova password» invece del gestionale. Va rifatto uguale.
+- **Chi è ammesso**: l'elenco `utenti_ammessi` (oggi 1 utente) e la funzione `ammesso()`, che confronta l'email del token. Le funzioni del database e le Edge Functions con «utente ammesso» controllano questo. Il sito non decide i permessi: li decide il database.
+- **Pagine esterne con PIN, ciascuna col suo accesso**: albergatore (PIN scelto dall'albergatore, sessione di 30 minuti dall'ultimo uso), banco B&B da tablet (PIN del banco deciso dal titolare, sessione di 10 ore, 5 errori = blocco di 15 minuti), portale collaboratori (PIN personale preso dall'Anagrafica, errori in `portale_pin_errori`), magazzino da tablet (PIN dell'operatore, `magazzino_pin_errori`; la lavagna dei prodotti da prendere si vede senza accesso). Tirocini usa email e password del gestionale.
+
+### Indirizzi diretti alle pratiche
+
+Un link nella forma `#/s5/avvisi/396164` apre la scheda giusta ed evidenzia la riga con quel codice (codice di 5-25 lettere o cifre, solo lettura, mai scritto nell'HTML se non come testo). Le schede che lo accettano: Avvisi e cartelle, Tributi, PagoPA, F24, INPS, Verbali dei noleggi. Nel sito nuovo diventa `/fisco/cartelle-avvisi-e-rateizzi/396164` e simili; i link vecchi si riscrivono (capitolo 1A). Se il codice non esiste compare «Nessuna pratica con codice …».
+
+### Liste lunghe: copia nel browser
+
+Fatture, movimenti e altre liste che crescono si scaricano intere la prima volta e poi si rilegge solo la coda recente (colonna data). La copia sta nel browser (IndexedDB `impresasemplice`, magazzino `liste`), non è un dato riservato, si riscarica tutta dopo 30 giorni, e a ogni apertura si rileggono le righe segnate in `liste_modifiche` (la scrivono i trigger sulle tabelle). Il sito nuovo deve dare lo stesso effetto: apertura veloce e dati sempre aggiornati.
+
+### Visualizzatore della fattura
+
+La fattura si apre dall'XML originale: la Edge Function `fattura-xml` (richiede la sessione del titolare) restituisce l'XML verificato in Storage e il browser lo trasforma con il foglio di stile `FoglioStileAssoSoftware.xsl` (formato ASSO, largo circa 900 px, si apre a schermo intero con scorrimento laterale). Se l'XML non è di quel formato si mostra una tabella dei campi. Il file `.xsl` va portato nel sito nuovo.
+
+### Pagine e file pubblici che mancavano nel capitolo 1
+
+| File | Cosa fa | Note |
+| --- | --- | --- |
+| `cassa-dipendente.html` + `cassa-dipendente.js` | **Cassa pasticceria da tablet** per i dipendenti, senza gestionale intorno. Costruita con gli stessi moduli della pagina «Cassa pasticceria» (`00-antebase`, `08z-trasporto-epson`, `09b-cassa-pasticceria`) | indirizzo condiviso: non cambia |
+| App Android **Cassa Ceraldi 4.4** (`android-cassa/`, `CassaCeraldi.apk` e `.zip` in `public/`) | stampa il conto **non fiscale** sulla stampante di rete Epson TM-T20III: prova in ordine ePOS sulle porte 8008 (HTTP) e 8043 (HTTPS), poi 80, 443 e 9100 (ESC/POS) e ricorda quella che funziona; «Cerca stampante» scansiona la rete wifi, oppure IP scritto a mano (il foglio si stampa tenendo premuto FEED all'accensione). Tablet e stampante nella stessa rete | **va tenuta funzionante**. La firma della 4.x è nuova: le versioni 2.0 e 3.0 vanno disinstallate. Il modulo `08z-trasporto-epson` e `09-stampa-diretta-sulla-epson…` non si riscrivono: si portano com'erano |
+| `hr-tirocini.html` + `hr-tirocini.js` | **Tirocini**: crea e apre il fascicolo di un tirocinio (persona in Anagrafica, date, ente promotore, tutor), allegati e accessi | accesso con email e password del gestionale; tabelle `hr_tirocini`, `hr_tirocini_allegati`, `hr_tirocini_accessi`; link di ritorno a «Assunzione e contratti» |
+| `archivio-originali.html` + `.js` + `.css` | archivio degli originali: caricamento (`fatture-carica`) e apertura dei file in Storage | pagina esterna, resta |
+| `albergatore.html`, `ospite.html`, `banco.html`, `portale.html`, `magazzino.html`, `carta.html` | pagine esterne già nel capitolo 1 | `portali.css` è il loro stile comune |
+| `privacy.html`, `cookie.html` | informativa e cookie della carta dei clienti: **nessuno script, font o immagine da altri siti**, solo la scelta griglia/elenco | collegate da `carta.html`; il testo è del titolare, non si riscrive |
+| `sw.js` + immagini `albergatore-192.png`, `albergatore-512.png` | la pagina dell'albergatore si installa sulla schermata Home (manifest creato dalla pagina, perché l'indirizzo contiene la struttura). Service worker minimo: **nessuna cache dei dati**, credito e QR vengono sempre dal server | non aggiungere cache |
+| `archivio_dolce.json`, `mappa-pagine.json` | dati statici del sito vecchio | `mappa-pagine.json` è prodotto da `strumenti/genera_mappa_gestionale.js`; il sito nuovo genera il proprio |
+
+### Cose che nel database sono spente e restano spente
+
+- **Pagamenti PayPal del borsellino B&B**: la Edge Function `bb-ricarica-paypal` lavora **solo in sandbox** (`api-m.sandbox.paypal.com`). Vale solo la ricarica con carta (SumUp) o con bonifico/contanti. Non collegarla alla produzione senza il sì del titolare.
+- **Satispay**: esistono `satispay_chiusure_giornaliere` e `satispay_mesi`, ma il job `leggi-satispay` è spento. Non è un registro di Prima Nota.
+- **Job spenti** (29 su 64): sono i vecchi giri di lettura di Drive, ordinamento di Drive, censimento, B&B in attesa. Si riaccendono solo con il sì del titolare. L'elenco è nell'Appendice C.
+- **Google Drive**: la lettura passa dalle Edge Functions `drive-*` (account di servizio, sola lettura). Il sito nuovo non scrive su Drive.
+
+### Repository vecchio: cosa contiene oltre al sito
+
+`supabase/migrations` (storia dello schema: archivio), `supabase/functions` (sorgenti delle Edge Functions: **da copiare nel repository nuovo**, sono 46 e coincidono con quelle pubblicate), `strumenti/` (lettori in Python dei cedolini e dei bilanci, script di Google Apps Script per Drive), `tests/` (prove SQL e prove paghe), `docs/` (regole, HANDOFF e fogli di riconciliazione in Excel), `piani/` (pagine di piano in HTML, solo consultazione). Non si cancella nulla del repository vecchio.
+
+### Documenti che porta il titolare: promemoria il 5 del mese dopo
+
+Alcune fonti non hanno un collegamento automatico: il gestionale non può andare a prenderle, le porta il titolare. Per queste serve un **promemoria**, altrimenti il buco si scopre mesi dopo. Verificato sul database il 10/12/2026: oggi «Da caricare» (`da_caricare()` → `privato.da_caricare_interna()`) ricorda solo sei cose (estratto della banca, corrispettivi, cedolini mancanti, fatture del Cassetto mancanti, fatture estere senza pagamento, posta ferma). **Non ricorda l'estratto della carta Nexi** e le altre fonti qui sotto.
+
+Cosa non si scarica da solo e cosa sì:
+
+| Fonte | Come entra oggi | Serve il promemoria? |
+| --- | --- | --- |
+| Estratto carta **Nexi** | PDF caricato dal titolare. Il job `estratto-nexi-mensile` (il 20) **non scarica**: crea il PDF «Estratto carte Nexi con documenti» partendo dall'estratto già caricato; se non c'è scrive «nessun estratto con chiusura nel mese» e non fa niente | **sì**, il 5 del mese successivo |
+| Estratto conto **Banco BPM** (e altri conti) | PDF dalla posta o caricamento diretto in Estratti | sì: esiste già la voce `estratto_banca` (rossa se i movimenti non arrivano all'ultimo giorno del mese); va estesa a ogni conto aperto |
+| Resoconto mensile **SumUp** | resoconti originali per posta; le transazioni arrivano dall'API ogni ora | sì: se il resoconto del mese precedente non è arrivato |
+| **PayPal** | API ogni ora; il PDF mensile lo genera il gestionale il 5 | **no** download. Serve solo un controllo: se il 6 il PDF del mese precedente non esiste, voce gialla |
+| Fatture ricevute del **Cassetto fiscale** | elenco scaricato dal portale dell'Agenzia | già c'è (`fatture_cassetto_mancanti`) |
+| **Cedolini** e lista buste paga dello studio | posta o caricamento | già c'è (`cedolini_mancanti`) |
+| **Corrispettivi** | XML del registratore | già c'è (`corrispettivi`) |
+| Estratti e quietanze del **portale della Riscossione** | scaricati dal portale | sì, con giorno deciso col titolare |
+| F24 (modelli e quietanze) | studio e Entratel, per posta | già coperti dal calendario scadenze |
+
+Regola da costruire:
+
+1. Una tabella `promemoria_documenti` (fonte, tipo di periodo, giorno del mese in cui scatta, controllo che dice se il documento del periodo c'è). Prima si scrive nell'albero (capitolo 8).
+2. `da_caricare_interna()` la legge: dal giorno indicato, se il documento del periodo precedente manca, compare una voce **rossa** in «Da caricare» e in «Oggi», con il pulsante «Carica» che apre il motore di importazione già posizionato su quel tipo.
+3. Giorno di partenza: **il 5 del mese successivo** (richiesta del titolare). Ogni voce nuova si aggiunge qui, non nel codice del sito.
+4. Quando il documento entra, la voce sparisce da sola. Mai promemoria per conti chiusi (BPM 5627, BNL) o carte chiuse.
+5. Il sito non invia mai email o messaggi da solo: il promemoria si vede in «Oggi» e in «Da caricare».
+
 ---
 
 ## 2. Cosa esiste già e non si rifà
@@ -296,7 +369,7 @@ La matrice viva del motore è la tabella **`fonti_dati`** del database (pagina �
 | Fattura estera (PDF) | posta | `fatture_estere`, `fatture_estere_autofatture` | Fatture estere, Pacchetto commercialista | pagamento cercato in PayPal, carta, SumUp e banca; autofattura dall'XML o dichiarata |
 | Corrispettivi (XML del registratore) | caricamento, posta | `corrispettivi`, `corrispettivi_iva` | Corrispettivi, Cassa, Coerenza POS, Prima nota cassa | una chiusura = data + matricola + progressivo; contanti in cassa, elettronico contro POS |
 | Estratto conto BPM e liste movimenti | caricamento, posta | `estratti`, `movimenti_banca` | Conti, Estratti, Prima nota banca, Riconciliazione, Da collegare | ogni movimento si spiega con fattura, F24, assegno, stipendio, addebito diretto, giroconto o regola |
-| Estratto carta Nexi (PDF) | posta, PDF mensile | estratti e movimenti della carta | Estratti, Riconciliazione | l'addebito mensile in banca si chiude con l'estratto; le singole spese con le fatture |
+| Estratto carta Nexi (PDF) | **caricato dal titolare** (Nexi non ha un collegamento automatico: il gestionale non può scaricarlo) | estratti e movimenti della carta | Estratti, Riconciliazione | l'addebito mensile in banca si chiude con l'estratto; le singole spese con le fatture |
 | PayPal | API ogni ora, estratto mensile | `paypal_movimenti`, `paypal_estratti` | Estratti, Fatture estere, Da collegare | fattura = pagamento PayPal = addebito in banca |
 | SumUp (POS e conto) | API ogni ora, resoconti | `incassi_pos_giornalieri`, `movimenti_sumup`, versamenti e bonifici | Coerenza POS, Cassa, Prima nota SumUp | incassato contro corrispettivo del giorno e accredito; uscite = bonifici a fornitori e persone o giroconti |
 | Assegni | registrati dal titolare con foto | `assegni`, `assegni_carnet`, `assegni_fatture` | Registro assegni, Carnet | all'addebito in banca per numero completo; alla fattura del fornitore |
@@ -345,24 +418,32 @@ Casi particolari:
 - **Fatture emesse**: tabella `fatture_emesse`, sola lettura dagli originali.
 - **Copia di cortesia** in PDF di una fattura italiana: non è la fattura; vale l'XML.
 
-## 6. Come si popolano Prima Nota Cassa e Banca
+## 6. Come funzionano Prima Nota Cassa e Banca (logica letta dal vecchio gestionale)
 
-La Prima Nota è la tabella `prima_nota` (registro `cassa`, `banca`, `carta` o `sumup`, data, importo con segno, metodo, esito, fonte, categoria, eventuali `fattura_id` e `movimento_id`; le righe non si cancellano, si annullano). Ha **un solo scrittore**: le funzioni `prima_nota_inserisci` e `prima_nota_annulla_manuale` per il manuale, più i job automatici.
+La Prima Nota è la tabella `prima_nota` (registro `cassa`, `banca`, `carta` o `sumup`; data; importo con segno; metodo; esito `riconciliato`, `dichiarato` o `da verificare`; fonte; categoria; `fattura_id` e `movimento_id` se ci sono). Le righe non si cancellano: si annullano (`annullato_il`). Scrivono in `prima_nota` solo queste funzioni: `prima_nota_inserisci` (manuale), `prima_nota_annulla_manuale`, `contabilita_aggancia` (banca), `prima_nota_da_report`, `provvisorio_conferma_cassa`, `rimborso_carte_personali_registra`, `fatture_cassa_da_metodo`. Nessun'altra.
 
-**Cassa**
-- Entrate: i contanti delle chiusure del registratore, letti dagli XML dei corrispettivi (tabella `corrispettivi` e dettaglio IVA), con resi e annulli.
-- Uscite: fatture dei fornitori con metodo «cassa» (job `cassa-da-metodo`), versamenti in banca, spese minute e contanti ai collaboratori registrati a mano dalla pagina Inserisci.
-- Il saldo scende solo con le uscite. I contanti restano in cassa finché non escono.
+### 6.1 Prima nota cassa: il libro cassa non è una tabella
+Il libro cassa è la **vista `prima_nota_cassa_libro`** (dal 2026). Unisce tre fonti e non copia nulla in `prima_nota`:
+1. **Entrate** = i contanti di ogni giorno dei corrispettivi, calcolati dalla funzione `contanti_effettivi(c)`: contanti dell'XML meno annulli e resi (lordi IVA) quando i conti tornano. **Le entrate non sono righe di prima nota.** Se si scrivessero anche lì, si conterebbero due volte.
+2. **Uscite** = righe di `prima_nota` con `registro='cassa'` non annullate: fatture pagate in contanti, rimborsi di carte personali, spese a mano.
+3. **Versamenti in banca** = movimenti di `movimenti_banca` del conto BPM 5462 con descrizione tipo «versamento contanti». Contano come uscita di cassa. **A mano non si inseriscono mai** (`prima_nota_inserisci` rifiuta le parole «versament», «corrispettiv», e in cassa rifiuta bonifico, SEPA, SDD, RID, POS, Nexi, F24, commissioni: sono cose di banca).
 
-**Banca**
-- I movimenti arrivano solo dagli estratti: tabella `estratti` (periodo e saldi) e `movimenti_banca` (righe), caricati con il lettore degli estratti. Le liste movimenti dell'home banking valgono come l'estratto ufficiale.
-- La Prima Nota Banca **non è una copia dell'estratto**: accoglie fatti con significato contabile. Commissioni, bolli e interessi chiari li classifica il programma; il resto va in una lista da classificare.
-- Fa fede il saldo dell'estratto ufficiale: si mostrano saldo del gestionale, saldo dell'estratto e differenza.
+**Saldo** = riporto di inizio anno (`cassa_riporti`, uno per anno, non annullato) + somma cumulata delle tre fonti. **Il saldo è vuoto (non calcolabile) se esistono incassi in contanti (`incassi_operativi`) non ancora «riscontrati»**: meglio nessun numero che un numero sbagliato. La vista `cassa_saldo_giornaliero` dà per giorno: contanti incassati, movimenti di cassa, versato in banca, saldo.
+
+**Fatture pagate in cassa, in automatico**: la funzione `fatture_cassa_da_metodo()` (job ogni 10 minuti) guarda le fatture ricevute con metodo del fornitore «cassa», stato `cassa_da_verificare`, create dopo `impostazioni.cassa_automatica_dal`. Per ognuna scrive in `prima_nota` una uscita `registro='cassa'`, metodo contanti, esito `dichiarato`, fonte «metodo del fornitore (anagrafica)», categoria Fatture. **Salta** la fattura se c'è un assegno attivo o una decisione in `provvisori_decisioni`. Il titolare può confermare a mano con `provvisorio_conferma_cassa(fattura, data, importo, motivo)`: rifiuta se non resta nulla da pagare, se il fornitore è «banca» o «non si paga», se la data è prima della fattura o del 2026, se l'importo supera il residuo; se la data non è oggi vuole un motivo.
+
+**Pagina**: una tabella per giorno con entrate, uscite, versato, saldo; ogni riga si apre sul documento (corrispettivo, fattura, estratto). In alto: saldo, e il messaggio «saldo non calcolabile» con l'elenco degli incassi contanti da riscontrare.
+
+### 6.2 Prima nota banca
+- I movimenti arrivano **solo dagli estratti** (`estratti`, `movimenti_banca`). Le liste dell'home banking valgono come estratto.
+- Una riga `registro='banca'` nasce quando un movimento è **legato a una fattura**: la funzione `contabilita_aggancia()` copia ogni collegamento attivo di `banca_collegamenti` (fattura dal 2026, movimento dal 2026, importo presente) in `prima_nota` con importo negativo, metodo dedotto dalla descrizione (assegno, SDD, carta, bonifico), esito `riconciliato`, fonte «collegamento bancario automatico». Non duplica se la coppia fattura–movimento c'è già.
+- `prima_nota_da_report()` applica il rapporto «Fatture ricevute 2026» caricato dal titolare (12/11/2026): per ogni riga cerca la fattura per numero + data + totale (o netto da pagare); se non la trova o ne trova più d'una scrive in `prima_nota_scarti` («fattura non ancora letta», «fattura ambigua», «metodo di pagamento non indicato») e non inventa nulla.
+- Oggi la prima nota ha: banca 337 righe, carta 30, cassa 788, SumUp 56. La banca non è una copia dell'estratto: le voci senza significato contabile restano in lista «da classificare». Fa fede il saldo dell'estratto ufficiale: si mostrano saldo del gestionale, saldo dell'estratto e differenza.
 - Altri conti: SumUp (`movimenti_sumup`), PayPal (`paypal_movimenti`), carte (`carte_movimenti`).
 
-**Manuale contro automatico**: una riga scritta a mano è una dichiarazione. Quando arriva il dato automatico con importo, direzione e data coincidenti, il dato automatico la sostituisce e della dichiarazione restano autore e data. Se i candidati sono più d'uno non si sovrascrive: si propone.
+**Manuale contro automatico**: una riga scritta a mano è una dichiarazione. Quando arriva il dato automatico con importo, direzione e data coincidenti, quest'ultimo la sostituisce e restano autore e data. Se i candidati sono più d'uno non si sovrascrive: si propone. **Giroconti** tra conti dell'azienda: un solo movimento collegato, né costo né ricavo.
 
-**Giroconti** tra conti dell'azienda: un solo movimento collegato, né costo né ricavo.
+**Prova di accettazione**: per un mese a scelta, saldo del nuovo = saldo del vecchio al centesimo, giorno per giorno.
 
 ## 7. Come si popola la scheda del fornitore
 
@@ -378,7 +459,7 @@ Il database tiene un registro di sé stesso, e lo fa rispettare.
 - `albero_tabelle`: ogni tabella con il suo **ramo** e il suo **ruolo**. I rami oggi sono 14: Fatture, Fornitori, Banca e pagamenti, Prima nota e cassa, Corrispettivi, Fisco e tributi, Personale, Documenti e Drive, Posta, Magazzino ricette e laboratorio, Menu e vendita, B&B, Veicoli e noleggi, Sistema. I ruoli: anagrafica, dati, legame, regole, copia di prova o storico, sistema.
 - `albero_relazioni`: ogni colonna che punta a un'altra tabella, con la sua protezione: chiave esterna (la maggioranza), «per testo: da sistemare», «in collegamenti», «id esterno: non è un legame» (Drive, PayPal, SumUp, Gmail), «copia di prova o storico».
 - Trigger `albero_blocca_ddl`: **rifiuta** una tabella nuova non scritta prima in `albero_tabelle`, una colonna `*_id` nuova non scritta in `albero_relazioni`, una chiave esterna non dichiarata.
-- `albero_controllo()`: elenca ciò che è fuori dall'albero. Le righe «errore» devono essere zero (il 10/12/2026 ce n'è una da sistemare: due tabelle della mappa delle pagine sono scritte nell'albero ma non esistono). `albero_elenco` è la vista da leggere.
+- `albero_controllo()`: elenca ciò che è fuori dall'albero. Le righe «errore» devono essere zero: il 10/12/2026 `albero_controllo()` non dà nessuna riga. Nell'albero restano 3 voci senza tabella vera in `public` (`mappa_pagine`, `mappa_pagine_oggetti`, `tributi_elenco_stati` che è una vista): da pulire con la prima modifica allo schema, non toccare a mano. `albero_elenco` è la vista da leggere.
 - `collegamenti` + `collegamenti_ammessi`: i legami tra documenti e fatti passano solo da coppie previste (fattura→documento, movimento→documento, movimento→fattura, prima_nota→fattura, prima_nota→movimento, prima_nota→documento, f24→documento, f24→f24, documento→f24, documento→documento, documento→fattura, fascicolo_credito→f24, fascicolo_credito→documento, avviso→ravvedimento) e solo con id che esistono.
 
 L'unico modo per aggiungere una tabella: 1) riga in `albero_tabelle`; 2) ogni `*_id` in `albero_relazioni`; 3) creazione della tabella con la chiave esterna; 4) `select * from albero_controllo() where gravita = 'errore'` deve dare zero righe. Vietato legare per nome o partita IVA in una tabella nuova.
@@ -406,6 +487,39 @@ Tutte usano lo stesso ordine di ricerca: identificativo univoco (numero assegno,
 | Carte personali | spese aziendali pagate con carta personale e rimborsi | job `carte-personali-rimborsi` |
 
 Livelli di certezza di un pagamento: previsto, predisposto, documentato, trovato in banca, riconciliato, parzialmente riconciliato, da verificare.
+
+
+## 9A. Le sei logiche che il vecchio fa e il nuovo deve rifare (lette dal codice, 10/12/2026)
+
+### 9A.1 Assegni
+**Stati** (`assegni.stato_ciclo`): `compilato`, `documento_mancante`, `in_attesa_banca`, `da_verificare`, `pagato_riconciliato`. Finali: `annullato`, `stornato`, `respinto`, `sostituito`, `archiviato`, `scaduto`.
+**Funzioni** (le uniche che scrivono): `assegni_carnet_crea`, `assegni_carnet_stato`, `assegni_carnet_foto`, `assegni_genera_carnet`, `assegno_emetti` (importo positivo al centesimo, beneficiario obbligatorio; lo stato dipende da movimento in banca, foto del fronte, data di emissione), `assegno_associa_fattura(assegno, fattura, quota)` (stesso fornitore; fattura non già pagata né coperta da altri assegni; quote ≤ importo dell'assegno e ≤ residuo della fattura), `assegno_dissocia_fattura`, `assegno_conferma_riconciliazione(assegno, movimento)` (movimento negativo, non già legato a un altro assegno → `pagato_riconciliato`), `assegno_annulla`, `assegno_rettifica`, `assegno_sostituisci`, `assegno_storna`, `assegno_foto`.
+**Job `assegni-esatti`** (ogni 15 minuti, `assegni_aggancia_esatti()`) lavora sulla vista `assegni_banca` (movimenti con numero assegno, visto una volta, non ancora collegato, dal 2026) in due passaggi:
+1. assegno **compilato dal titolare** con fatture le cui quote sommano all'importo della banca → crea il collegamento in `banca_collegamenti` con esito `automatico`;
+2. assegno **visto solo in banca** → si collega da solo **solo se** esiste UNA fattura ricevuta (non nota di credito, dal 2025, importo `netto_da_pagare`/`totale` uguale al centesimo, data entro 150 giorni prima, fornitore non «non si paga», nessun conflitto con `report_fatture_2026` né con collegamenti annullati) e un solo candidato per movimento.
+Altrimenti resta «da riconciliare» nelle pagine Assegni e Registro assegni, e decide il titolare. **I 6 assegni 2026 già noti restano «da associare»** (li registra lui).
+
+### 9A.2 Coerenza POS (pagina `#/s3/coerenza`)
+Vista `coerenza_pos_giornaliera`: per ogni giorno confronta `corrispettivi.pagato_elettronico` (dall'XML del registratore) con il **POS totale = Numia + SumUp + Nexi + PagoBancomat** (da `pos_registri_giorni` e `incassi_pos_storici`). Esiti: `quadra` (uguali al centesimo), `da_verificare`, `senza_corrispettivo` (XML assente, non è errore), `chiusa_col_giorno_dopo` (XML a 0 ma POS>0 e chiusura positiva nei 2 giorni dopo: il POS si somma al giorno della chiusura), `fonte_bancaria_mancante` (giorno oltre l'ultimo movimento bancario letto). Seconda tabella `pos_crediti_sumup`: vendite lorde, accrediti riscontrati sul conto SumUp tramite codice transazione e PID del versamento (`sumup_versamenti` contro `movimenti_sumup`), commissioni dai versamenti, credito aperto; stato `accreditato`/`parziale`/`da_verificare`, atteso il giorno dopo. Ogni giorno si apre su corrispettivo, righe POS e movimenti.
+
+### 9A.3 Come entrano i dati dei POS
+- **SumUp = API**: Edge Function `sumup-sync` (job ogni ora al minuto 41) scarica transazioni (`sumup_transazioni`) e versamenti (`sumup_versamenti`); `leggi_sumup` e `leggi_sumup_versamenti` (ogni 15 minuti) li elaborano; `ricalcola_incassi_pos()` (job `incassi-pos`, minuto 50 di ogni ora) scrive `incassi_pos_giornalieri` (circuito SUMUP: pagamenti riusciti meno rimborsi). I resoconti originali arrivano anche per posta; il PDF mensile lo genera il gestionale il 5.
+- **Numia: nessuna API.** Le righe dell'estratto BPM con descrizione «NUMIA - (AMEX|INTER|BNCMT|PGBNT) … DEL gg/mm/aa» diventano incassi del giorno indicato. Fermo al 04/09/2026.
+- **Nexi / PagoBancomat: nessuna API.** Righe dell'estratto BPM «NEXI (EX-CAR… DEL …» e «PAGOBANCOMAT DEL …» → `incassi_pos_storici`.
+- **PayPal = API** (`paypal-sync`, ogni ora al minuto 11). **Satispay**: tabelle presenti, job spento: resta spento.
+- Quindi l'unica «API POS» è SumUp (e PayPal). Per Numia e Nexi conta che il titolare carichi l'estratto BPM (promemoria il 5, cap. 4).
+
+### 9A.4 Fatture emesse: già nel corrispettivo o in più?
+Vista `fatture_emesse_corrispettivo`: dal testo della causale della fattura emessa (non nota di credito) estrae numero dello scontrino (formato `NNNN-NNN`, parole «scontrino», «documento commerciale», «corrispettivo»), data e matricola del registratore, e cerca il corrispettivo per progressivo e matricola. Esiti: `nel_corrispettivo` («già nel corrispettivo»), `in_piu` («in più del corrispettivo»: totale del giorno = corrispettivo + fattura), `da_decidere`, `da_verificare` («scontrino non trovato»). Le «autofatture per omaggi» sono escluse. **Decide il titolare** con `fattura_emessa_decidi(fattura, esito = nel_corrispettivo | in_piu | riproponi, nota, corrispettivo)` → `fatture_emesse_decisioni`; bottoni «È già nel corrispettivo» e «È in più del corrispettivo» nella pagina Cassa. `fattura_emessa_corrispettivi(id, nei)` imposta `fatture_emesse.nei_corrispettivi`. Mai decidere da soli quando lo scontrino non si trova.
+
+### 9A.5 Fatture estere dalla posta
+- `leggi_fatture_estere(500)` (job ogni 15 minuti) prende da `documenti` (tipo `da_classificare`, esito `conservato`) i testi che nelle prime 900 lettere contengono invoice/fattura/rechnung/facture/factura/faktura e contengono `04523831214` o «ceraldi»; `analizza_fattura_estera(testo, nome)` estrae fornitore, id IVA, numero, data, totale, valuta, imponibile, paese e se è UE o extra-UE, servizi, reverse charge; scarta (`fatture_estere_scartate`) rappresentanti fiscali in Italia, stampe XML, rendiconti, estratti, ricevute, ordini; scarta anche le fatture senza data o anteriori al 01/01/2026; i doppi (stesso numero + id IVA o fornitore) vanno in «Da eliminare - Fatture estere doppie».
+- `avvisi_fatture_estere()` (job 05:25) apre gli avvisi `fattura_estera_integrazione` (per il commercialista), `fattura_estera_pagamento` (per il titolare: manca il pagamento tra banca, PayPal, carta, SumUp) e `fattura_estera_autofattura` (da emettere dal 7° giorno prima della scadenza) e li chiude da soli quando risolti.
+- Pagina `#/…/fatture-estere`: l'autofattura (TD17 servizi, TD18 beni UE, TD19 beni con IVA estera) **si emette su Aruba, fuori dal gestionale**; qui si **registra** con `fattura_estera_registra_autofattura` (numero, data documento, data invio SdI). Stati: `da emettere`, `scaduta: da emettere`, `emessa nei termini`, `emessa in ritardo`, `non dovuta`; `fattura_estera_togli_autofattura`; vista `fatture_estere_autofattura_controllo`; ravvedimento proposto (`fatture_estere_ravvedimento_proposto`).
+- **NUOVO, richiesto dal titolare (oggi il vecchio non lo fa):** quando dalla posta arriva una fattura estera, la scheda deve **proporre «Crea autofattura su Aruba»** con tipo (TD17/TD18/TD19) scelto dal paese e da servizi o beni, cedente, id IVA, numero e data del documento originale, imponibile, aliquota 22 %, valuta e cambio, già compilati e il PDF originale accanto. Il gestionale **non invia nulla da solo**: prepara i dati (copiabili o scaricabili) e il titolare li usa su Aruba. Poi l'utente registra numero e data di invio e lo stato passa a `emessa nei termini`. Il collegamento diretto ad Aruba si decide con il titolare; fino ad allora vale «prepara e copia».
+
+### 9A.6 Cosa il vecchio non fa e il nuovo non deve fingere
+Nexi, Numia e cedolini non si scaricano da soli: arrivano dal titolare. `leggi-cedolini` riconosce solo PDF già in archivio. Nessun pagamento, nessuna email inviati dal gestionale.
 
 ## 10. Fisco: tributi, quietanze, F24, cartelle, avvisi bonari, rateizzi, rottamazioni
 
@@ -1291,3 +1405,164 @@ Sono le pagine del sito attuale, da ricostruire. Sono raggruppate come nel sito 
   - Passi: 1) L'ospite apre il link del suo buono da telefono, senza account. 2) Mostra il QR al banco; a colazione fatta vede il ringraziamento e, se impostato, il link per la recensione. 3) Controlla indirizzi, recensioni e ultimi buoni.
   - Legge: `bb_voucher`, `impostazioni_leggibili`.
   - Funzioni: `bb_impostazione_salva`.
+
+---
+
+## Appendice B: le 46 Edge Functions
+
+Sono pubblicate su Supabase e coincidono con i sorgenti in `supabase/functions/` del repository vecchio (verificato il 10/12/2026). «JWT sì» = chiede la sessione di un utente ammesso. «JWT no» = si protegge da sola (chiave `x-chiave` del database, PIN, o solo lettura). Le funzioni chiamate dal sito sono segnate «sito». Non se ne cancella nessuna.
+
+| Funzione | Cosa fa | JWT | Chiamata da |
+| --- | --- | --- | --- |
+| `fattura-xml` | restituisce l'XML originale verificato di una fattura | sì | sito (visualizzatore fattura) |
+| `fatture-carica` | riconosce fatture e corrispettivi RT dall'XML e conserva l'originale prima di registrare | sì | sito (Importa, Archivio originali) |
+| `originali-link` | link temporanei (10 minuti) per scaricare un originale da Storage | no | da verificare nel sorgente |
+| `originali-ingressi-storage` | porta in Storage i nuovi ingressi (job `posta-storage-ingressi`) | no | job |
+| `originali-doppi-storage` | toglie dall'archivio le copie doppie certe (10/12/2026) | no | strumento |
+| `archivia-originali-drive` | porta in Storage gli originali che stavano su Drive | no | strumento |
+| `movimenti-bpm-importa` | importa i movimenti BPM | no | sito (Estratti) |
+| `movimenti-online` | carica il CSV «Movimenti C/C On line» come estratto provvisorio | sì | sito |
+| `movimenti-online-drive` | legge lo stesso CSV da Drive (job spento) | no | job |
+| `estratti-pdf-mensili` | **genera** il PDF mensile Nexi e SumUp (con documenti e accrediti) dall'estratto già caricato e lo conserva in Storage. Non scarica niente da Nexi né da SumUp | no | job mensili |
+| `paypal-estratto-pdf` | **genera** il PDF mensile PayPal con le fatture pagate dai dati già arrivati via API | no | job mensile |
+| `paypal-sync` | scarica da PayPal movimenti e stati (anche sospesi, negati, stornati) | no | job orario |
+| `sumup-sync` | scarica da SumUp transazioni (totali POS) e versamenti | no | job orario |
+| `paypal-sandbox-prova` | prova della sandbox PayPal | sì | prova |
+| `posta-leggi` | legge la casella in sola lettura (IMAP) dai mittenti attendibili | no | job e sito («Leggi la posta adesso») |
+| `posta-parole` | cerca in tutta la posta le parole di `posta_regole`, da qualunque mittente | no | job e sito |
+| `cassetto-ricevute` | importa l'elenco «Fatture ricevute» del Cassetto fiscale | no | strumento |
+| `fornitori-contatti` | rilegge gli originali delle fatture e salva i dati del cedente | no | strumento |
+| `storico-prezzi` | storico dei prezzi d'acquisto | no | strumento |
+| `bilanci-importa` | carica le righe di un bilancio «4 sezioni» letto dal PDF | no | strumento |
+| `cedolini-dividi` | divide i PDF con più cedolini in uno per persona e periodo (job spento) | no | job |
+| `registro-api` | sorgente senza commento iniziale: legge e scrive il registro dei fascicoli (`reg_*`); da leggere prima di toccarla | no | da verificare nel sorgente |
+| `ordine-email` | invia l'ordine al fornitore | sì | sito (Ordini) |
+| `portale` | portale collaboratori con PIN personale | no | pagina esterna |
+| `magazzino-tablet` | magazzino da tablet condiviso con PIN dell'operatore | no | pagina esterna |
+| `lotti-web` | lato server della web app dei lotti: la chiave di servizio non va mai al browser | no | pagina esterna |
+| `ricette-immagini` | porta le immagini del ricettario da Drive in un contenitore pubblico di Supabase | no | strumento |
+| `bb-albergatore` | area dell'albergatore (PIN, sessione 30 minuti) | no | pagina esterna |
+| `bb-banco` | banco: lettura del QR ospite, scala il credito una sola volta per QR | sì | sito |
+| `bb-banco-tablet` | banco da tablet condiviso (PIN del banco, 10 ore, 5 errori = 15 minuti di blocco) | no | pagina esterna |
+| `bb-ricarica-manuale` | ricarica del borsellino con bonifico o contanti | sì | sito |
+| `bb-ricarica-sumup` | ricarica con carta tramite SumUp Hosted Checkout | no | sito e job (spento) |
+| `bb-ricarica-paypal` | ricarica con PayPal, **solo sandbox** | sì | prova |
+| `bb-rimborso` | rimborso di una ricarica, solo titolare, col metodo della ricarica | sì | sito |
+| `drive-carica` | carica file su Drive con l'account di servizio | no | strumento |
+| `drive-copie` | cestina le copie doppie di Drive (job spento) | no | job |
+| `drive-fatture` | lettore di Drive per le fatture, sola lettura | no | giro |
+| `drive-estratti` | lettore degli estratti PDF da Drive | no | giro |
+| `drive-inventario` | inventario di una cartella di Drive | no | giro |
+| `drive-leggi-altri` | legge e-mail, fogli, Word e testo elencati in `altri_da_leggere` | no | giro |
+| `drive-leggi-errori` | rilegge i PDF finiti in errore | no | giro |
+| `drive-ordina` | ordina il Drive nella cartella ImpresaSemplice | no | giro (spento) |
+| `drive-p7m` | apre i `.p7m` e salva il contenuto | no | giro |
+| `drive-pdf-prova` | studio: legge un PDF e mostra le celle con posizione | no | strumento |
+| `drive-porta-dentro` | porta dentro i file del vecchio Drive che il database non conosce | no | strumento |
+| `google-autorizza` | autorizzazione di Google Drive con l'account del titolare | no | strumento |
+
+(46 righe: ogni nome è nella cartella `supabase/functions/`.)
+
+## Appendice C: i 64 job a orario
+
+Sono `cron.job` nel database (35 accesi, 29 spenti il 10/12/2026). Fanno entrare e collegare i dati da soli. Non si cancellano: si spengono con `active = false`. Quelli spenti **restano spenti**.
+
+| Job | Orario | Stato | Chiama |
+| --- | --- | --- | --- |
+| `assegni-esatti` | `*/15 * * * *` | acceso | assegni_aggancia_esatti |
+| `carte-personali-rimborsi` | `*/15 * * * *` | acceso | carte_personali_abbina_rimborsi |
+| `cartelle-righe` | `17 * * * *` | acceso | cartelle_righe_leggi |
+| `cassa-da-metodo` | `*/10 * * * *` | acceso | fatture_cassa_da_metodo |
+| `cassetto-ricevute-collega` | `23 * * * *` | acceso | cassetto_ricevute_collega |
+| `causali-da-ricevute` | `12,42 * * * *` | acceso | causali_da_ricevute |
+| `cedolini-ratei` | `7-59/30 * * * *` | acceso | cedolini_ratei_leggi |
+| `collega-paypal` | `*/15 * * * *` | acceso | banca_collega_paypal |
+| `controllo-mattina` | `30 5 * * *` | acceso | controllo_mattina_esegui |
+| `elenco-buste-leggi` | `17,47 * * * *` | acceso | elenco_buste_leggi |
+| `estratto-nexi-mensile` | `40 4 20 * *` | acceso | estratti-pdf-mensili |
+| `estratto-sumup-mensile` | `30 4 5 * *` | acceso | estratti-pdf-mensili |
+| `f24-collega-banca` | `31 5 * * *` | acceso | f24_collega_banca |
+| `f24-segna-copie` | `23 5 * * *` | acceso | f24_segna_copie |
+| `fatture-estere-scadenze` | `25 5 * * *` | acceso | avvisi_fatture_estere |
+| `incassi-pos` | `50 * * * *` | acceso | ricalcola_incassi_pos |
+| `leggi-cedolini` | `* * * * *` | acceso | leggi_cedolini |
+| `leggi-f24` | `*/5 * * * *` | acceso | leggi_f24_quietanze |
+| `leggi-f24-modelli` | `1-59/5 * * * *` | acceso | leggi_f24_modelli |
+| `leggi-fatture-estere` | `3-59/15 * * * *` | acceso | leggi_fatture_estere |
+| `leggi-paypal` | `6-59/15 * * * *` | acceso | leggi_paypal |
+| `leggi-sumup` | `15-59/15 * * * *` | acceso | leggi_sumup |
+| `leggi-sumup-versamenti` | `17-59/15 * * * *` | acceso | leggi_sumup_versamenti |
+| `leggi-verbali-nuovi` | `3-59/10 * * * *` | acceso | leggi_verbali |
+| `originali-indicizza-nuovi` | `*/10 * * * *` | acceso | originali_storage_indicizza_nuovi |
+| `paypal-estratto-mensile` | `20 4 5 * *` | acceso | paypal-estratto-pdf |
+| `paypal-sync` | `11 * * * *` | acceso | paypal-sync |
+| `posta-leggi` | `*/5 * * * *` | acceso | posta-leggi |
+| `posta-parole` | `2-59/5 * * * *` | acceso | posta-parole |
+| `posta-storage-ingressi` | `* * * * *` | acceso | originali-ingressi-storage |
+| `registro-aggiorna-fascicoli` | `30 3 * * *` | acceso | reg_aggiorna_fascicoli |
+| `riconosci-documenti` | `2-59/5 * * * *` | acceso | riconosci_documenti |
+| `sumup-sync` | `41 * * * *` | acceso | sumup-sync |
+| `unilav-leggi` | `4-59/10 * * * *` | acceso | unilav_leggi_nuovi |
+| `verbali-promemoria-trattenute` | `5-59/10 * * * *` | acceso | chiude i promemoria verbali risolti (SQL nel job) |
+| `bb-asporto-scadenze` | `7,22,37,52 * * * *` | spento | bb_asporto_scadenze |
+| `bb-ricariche-bonifici` | `*/15 * * * *` | spento | bb_ricarica_riconcilia_bonifici |
+| `bb-ricariche-carta` | `*/15 * * * *` | spento | bb-ricarica-sumup |
+| `bb-ricariche-link` | `*/15 * * * *` | spento | bb_ricariche_da_link |
+| `bb-rimborsi-sumup` | `5,20,35,50 * * * *` | spento | bb_rimborsi_da_sumup |
+| `cedolini-dividi` | `9-59/15 * * * *` | spento | cedolini-dividi |
+| `censimento-approva` | `*/5 * * * *` | spento | censimento_approva_sicuri |
+| `censimento-contenuto` | `* * * * *` | spento | censimento_giro |
+| `contabilita-giro` | `*/10 * * * *` | spento | contabilita_giro |
+| `drive-copie-cestina` | `* * * * *` | spento | drive-copie |
+| `drive-fatture-nuovi` | `*/10 * * * *` | spento | avvia_giro |
+| `drive-inventario-dopo-copie` | `*/5 * * * *` | spento | drive_inventario_dopo_copie |
+| `drive-inventario-giro` | `* * * * *` | spento | drive_inventario_giro |
+| `giro-estratti` | `10 seconds` | spento | avvia_estratti |
+| `giro-fatture` | `30 seconds` | spento | avvia_giro |
+| `inventario-pdf` | `* * * * *` | spento | avvia_estratti |
+| `leggi-carte` | `8-59/15 * * * *` | spento | leggi_carte |
+| `leggi-carte-bnl` | `11-59/15 * * * *` | spento | leggi_carte_bnl |
+| `leggi-pos` | `13-59/15 * * * *` | spento | leggi_pos |
+| `leggi-pos-nexi` | `14-59/15 * * * *` | spento | leggi_pos_nexi |
+| `leggi-satispay` | `16-59/15 * * * *` | spento | leggi_satispay |
+| `movimenti-online-drive` | `*/15 * * * *` | spento | movimenti-online-drive |
+| `ordina-immagini` | `*/2 * * * *` | spento | avvia_ordina |
+| `ordina-nuovi` | `*/5 * * * *` | spento | avvia_ordina |
+| `ordina-pulizia` | `17 * * * *` | spento | avvia_ordina |
+| `ordina-sposta` | `* * * * *` | spento | avvia_ordina |
+| `originali-drive-verso-storage` | `3 seconds` | spento | originali_storage_avvia |
+| `paypal-estratto-aggiorna` | `20 4 10 * *` | spento | paypal-estratto-pdf |
+| `riconosci-cortesia` | `4-59/5 * * * *` | spento | riconosci_cortesia |
+
+Cosa i job **non** fanno (verificato sul codice): `estratto-nexi-mensile` non scarica l'estratto da Nexi, ma crea il PDF dall'estratto caricato dal titolare. `leggi-cedolini` (ogni minuto) non scarica cedolini: controlla l'archivio e riconosce quelli già arrivati dalla posta o dai caricamenti, quindi lavora solo se c'è un file nuovo. `leggi-*` in genere leggono ciò che è già nel gestionale; entrano dal mondo esterno solo `posta-leggi`, `posta-parole`, `paypal-sync`, `sumup-sync` (e, per l'Agenzia, nessuno: il Cassetto si carica a mano).
+
+
+## Appendice D: il database in numeri (10/12/2026)
+
+| Cosa | Quanti | Nota |
+| --- | --- | --- |
+| Tabelle in `public` | 356 | sono 359 le righe di `albero_tabelle`: le 3 in più sono `mappa_pagine`, `mappa_pagine_oggetti` (non esistono) e `tributi_elenco_stati` (esiste, ma come vista) |
+| Viste | 225 | |
+| Funzioni | 613 | |
+| Trigger | 70 | |
+| Job a orario | 64 (35 accesi) | Appendice C |
+| Edge Functions | 46 | Appendice B |
+| Righe di `fonti_dati` | 47 | la matrice viva delle fonti (capitolo 4) |
+| Originali in Storage | 32.192 | bucket `archivio-originali`, nessun doppio certo rimasto |
+| Utenti ammessi | 1 | `utenti_ammessi` |
+| Strutture B&B / camere | 3 / 0 | `bb_strutture`, `bb_camere`: le camere le scrive l'albergatore |
+
+Tabelle per ramo dell'albero (`albero_tabelle`): Fisco e tributi 76, Banca e pagamenti 61, Magazzino ricette e laboratorio 47, Personale 41, Documenti e Drive 30, Fatture 17, B&B 15, Prima nota e cassa 15, Sistema 14, Fornitori 13, Veicoli e noleggi 11, Menu e vendita 10, Posta 6, Corrispettivi 3. L'elenco completo con ruolo di ogni tabella si legge sempre dalla vista `albero_elenco`: non si copia qui, perché cambia.
+
+
+## Appendice E: i nomi esatti che il sito usa nel database
+
+Verificati il 10/12/2026: tutti esistono in `public`. Il sito nuovo li deve usare con questi nomi. Sono 177 funzioni (RPC) e 286 tabelle o viste. `archivio` compare nel codice vecchio ma è il bucket Storage `archivio-originali`, non una tabella.
+
+### E.1 Funzioni (RPC)
+
+`alert_riepilogo`, `ammesso`, `archivio_cerca_testo`, `assegni_carnet_crea`, `assegni_carnet_foto`, `assegni_carnet_stato`, `assegni_genera_carnet`, `assegno_annulla`, `assegno_associa_fattura`, `assegno_compila`, `assegno_conferma`, `assegno_conferma_riconciliazione`, `assegno_dissocia_fattura`, `assegno_emetti`, `assegno_foto`, `assegno_rettifica`, `assegno_sostituisci`, `assegno_storna`, `banca_collega`, `banca_collega_paypal`, `banca_regola_annulla`, `banca_regola_anteprima`, `banca_regola_salva`, `banca_scollega`, `banco_chiusura_registra`, `banco_invia`, `banco_invio_annulla`, `bb_banco_imposta_pin`, `bb_camera_attiva`, `bb_camera_salva`, `bb_impostazione_salva`, `bb_offerta_imposta`, `bb_struttura_aggiorna_anagrafica`, `bb_struttura_crea_anagrafica`, `bb_struttura_fiscali`, `bb_struttura_invito`, `bb_struttura_rinomina`, `bb_tit_asporto_annulla`, `bb_tit_telefoni`, `bb_tit_telefoni_scollega`, `bb_tit_voucher_annulla`, `carta_addebito_dettaglio`, `carta_personale_registra`, `carta_pubblica`, `carte_personali_abbina_rimborsi`, `cassa_crea_link`, `cassa_pasticceria_leggi`, `cassa_pasticceria_salva`, `cassa_revoca_link`, `cassa_riporto_imposta`, `cassa_stampante_leggi`, `cassa_stampante_salva`, `collegamenti_stato`, `conducente_annulla`, `conducente_assegna`, `conducente_chiudi`, `conservazione_salva`, `controllo_giornaliero_avanzamento`, `cose_da_guardare`, `da_caricare`, `dashboard_riepilogo`, `dipendente_anagrafica_salva`, `dipendente_cessa`, `dipendente_nuovo`, `dipendente_pin_genera`, `dipendente_rapporto`, `dipendente_riattiva`, `dipendente_unilav_visto`, `dizionario_conferma`, `etichetta_registra`, `f24_collega_banca_manuale`, `f24_controllo_versamenti`, `f24_interessi_legali_periodi`, `f24_movimenti_candidati`, `f24_ravvedimento_verifica`, `f24_scollega_banca`, `fattura_emessa_corrispettivi`, `fattura_emessa_decidi`, `fattura_estera_autofattura_non_dovuta`, `fattura_estera_registra_autofattura`, `fattura_estera_togli_autofattura`, `finanziaria_riepilogo`, `fonti_dati_stato`, `fornitore_esclusioni_salva`, `fornitore_salva`, `haccp_anomalia_azione`, `haccp_archivia`, `haccp_punto_salva`, `haccp_registra`, `haccp_rettifica`, `incasso_collega`, `incasso_menu_data`, `incasso_scollega`, `lavagna_aggiungi`, `lavagna_annulla`, `libro_salva_composizione`, `listino_collega`, `lotti_associa`, `lotti_escludi`, `lotti_riepilogo_import`, `lotti_rimetti_in_coda`, `lotti_segna_fornitore`, `lotti_sposta_articolo`, `lotti_unisci_nome`, `magazzino_conta_fisica`, `magazzino_preleva`, `mappa_pagine_scrivi`, `menu_importati_qromo`, `menu_nuova_categoria`, `menu_salva_prodotto`, `menu_seleziona_ricetta`, `mese_nota_salva`, `missione_salva`, `missione_stato`, `nota_record_aggiungi`, `nota_record_elimina`, `ordine_annulla`, `ordine_crea`, `ordine_invia`, `ordine_pagamento`, `ordine_stato`, `ordini_carrello_aggiungi`, `ordini_carrello_quantita`, `partitario_associa_bonifico`, `paypal_estratto_documento`, `permessi_conferma_mese`, `permessi_imposta`, `permessi_proponi`, `permessi_regola_imposta`, `posta_stato`, `presenza_codice_imposta`, `presenza_imposta`, `presenza_imposta_periodo`, `presenze_invio_con_riepilogo`, `presenze_riepilogo_mese`, `prima_nota_annulla_manuale`, `prima_nota_inserisci`, `prima_nota_modifica`, `produzione_annulla`, `produzione_conferma_piano`, `produzione_piano`, `protocollo_prove_pratica`, `provvisorio_annulla_conferma`, `provvisorio_conferma_cassa`, `provvisorio_conferma_cassa_multipla`, `provvisorio_conferma_divisione`, `provvisorio_decidi`, `provvisorio_decidi_multipla`, `ricetta_archivio_collega`, `ricetta_archivio_scollega`, `ricetta_fatture_ingrediente`, `ricetta_riscontro_allergeni`, `ricettario_scheda_modifica`, `ricettario_variante_archivia`, `ricettario_variante_crea`, `richiesta_aggiungi`, `richiesta_assenza_crea`, `richiesta_stato`, `rimborso_carte_personali_registra`, `riscossione_collega_rata`, `riscossione_dichiara_rata`, `riscossione_rata_candidati`, `riscossione_scollega_rata`, `scheda_tecnica_salva`, `scorta_salva`, `scritture_genera`, `sede_salva`, `smaltimento_annulla`, `smaltimento_registra`, `timbratura_annulla`, `timbratura_registra`, `timbrature_conferma_presenza`, `timbrature_presenze_mese`, `tributo_fascicolo_salva`, `turni_genera_settimana`, `turno_imposta`, `turno_tipo_salva`
+
+### E.2 Tabelle e viste
+
+`accessi_pin_collaboratori`, `accessi_pin_errori_giorno`, `allergeni`, `anagrafica_collaboratori`, `analitiche_articoli`, `analitiche_mesi`, `analitiche_prezzi`, `archivio_anni`, `archivio_elenco`, `archivio_tipi`, `assegni`, `assegni_banca`, `assegni_candidati_banca`, `assegni_carnet_riepilogo`, `assegni_da_confermare`, `assegni_fatture`, `assegni_non_transitati`, `assegni_numeri_mancanti`, `assegni_prima_nota_provvisoria`, `assegni_prove_storiche`, `assegni_registro`, `assegni_riconciliazioni`, `assegni_salti`, `assegni_serie_rilevate`, `assegni_storico`, `attese_documentali_elenco`, `atti_riscossione`, `avvisi`, `banca_movimenti_spiegati`, `banca_proposte_collegamento`, `banca_regole`, `banca_verifiche_elenco`, `banco_giornata_elenco`, `banco_invii`, `banco_invio_lotti`, `banco_lotti_disponibili`, `banco_vendite_elenco`, `banco_vendite_registrate`, `bb_asporto`, `bb_borsellino`, `bb_camere`, `bb_notifiche`, `bb_offerte_prodotti`, `bb_ricariche`, `bb_riepilogo_mensile`, `bb_rimborsi`, `bb_strutture`, `bb_voucher`, `bilanci_4sezioni_elenco`, `bilanci_depositati_elenco`, `bilancio_conti`, `bilancio_depositato_voci`, `bilancio_verifica`, `bonifici_dipendenti_da_associare`, `bonifici_elenco`, `calcola_f24_modelli`, `calcola_f24_stime`, `calendario_scadenze`, `caricamento_estratti`, `caricamento_stato`, `carte_personali_elenco`, `carte_personali_riepilogo`, `carte_personali_rimborsi_cassa`, `cartelle_stato`, `cassa_riporti`, `cassa_saldo_giornaliero`, `cataloghi_fornitori_articoli`, `cataloghi_fornitori_riepilogo`, `cedolini_elenco`, `cedolini_voci_elenco`, `codici_tributo`, `coerenza_pos_giornaliera`, `collegamenti_bidirezionali`, `collegamenti_riepilogo`, `confronto_prezzi_fornitori`, `conti`, `conti_riepilogo`, `conto_economico_mesi`, `contratti_modelli`, `controlli_coerenza`, `controllo_770`, `controllo_mensile_giorni`, `controllo_mensile_mesi`, `corrispettivi`, `corrispettivi_giorni_senza`, `corrispettivi_iva`, `corrispettivi_mesi`, `d770_quadri`, `dichiarazioni_770_elenco`, `dizionario_proposte`, `documenti`, `documenti_alert_lettura`, `documenti_collegati`, `documenti_originali_storage`, `documenti_personali`, `documenti_posizioni`, `documenti_riferimenti`, `documenti_senza_persona`, `documenti_testo`, `elenco_bonifici_titolare`, `estratti_documenti`, `estratti_elenco`, `estratti_quadratura`, `etichette_stampe`, `f24_banca_collegati`, `f24_banca_movimenti_senza_f24`, `f24_codice_atto`, `f24_elenco`, `f24_righe`, `f24_unici`, `fatture`, `fatture_archivio`, `fatture_archivio_mesi`, `fatture_assegni_proposti`, `fatture_da_collegare_dettaglio`, `fatture_da_pagare`, `fatture_elenco`, `fatture_emesse`, `fatture_emesse_autofatture`, `fatture_emesse_corrispettivo`, `fatture_estere_autofattura_controllo`, `fatture_estere_ravvedimento_proposto`, `fatture_iva`, `fatture_mesi`, `fatture_pagamento_controllo`, `fatture_provvisori`, `fatture_righe`, `ferie_permessi_saldi`, `finanziamenti_soci`, `fonti_dati`, `fornitori_anagrafica`, `fornitori_scheda`, `fornitori_volume_anni`, `haccp_anomalie`, `haccp_punti`, `haccp_registrazioni`, `haccp_registri`, `impostazioni_leggibili`, `incassi_date_storico`, `incassi_operativi`, `incassi_riscontri`, `inps_comunicazioni_elenco`, `inps_dilazioni_elenco`, `inps_dilazioni_rate_stato`, `inps_f24_documenti_elenco`, `inps_f24_riepilogo_annuo`, `iva_credito_catena`, `iva_liquidazioni_versamenti`, `lavagna_magazzino`, `lipe_periodi`, `liste_modifiche`, `listini_elenco`, `lotti_coda`, `lotti_decisioni_import`, `lotti_dichiarazioni_allergeni`, `lotti_dizionario`, `lotti_fornitori_elenco`, `lotti_haccp_stato`, `magazzino_articoli`, `magazzino_conteggi`, `magazzino_lotti`, `magazzino_movimenti`, `magazzino_saldi_canonici`, `mappa_collegamenti`, `mappa_pagine_elenco`, `mappa_snapshot`, `mappa_tabella_pagine`, `mappa_tabelle`, `menu_categorie`, `menu_ordini`, `menu_ordini_righe`, `menu_prodotti_elenco`, `menu_sale`, `menu_vetrina`, `mesi_note`, `missioni`, `mittenti_attendibili`, `movimenti_banca`, `movimenti_soci`, `mutui_addebiti_banca`, `mutui_documenti_elenco`, `mutui_elenco`, `mutui_rate_elenco`, `mutui_rendiconti`, `noleggi_contratti`, `noleggi_costi_verificati`, `noleggi_fatture_targa`, `noleggi_offerte`, `noleggi_pagamenti`, `noleggi_riconciliazione_targa`, `noleggi_veicoli_documenti_elenco`, `noleggi_veicoli_elenco`, `nomi_nostri`, `note_record`, `ordini`, `ordini_carrello`, `ordini_prezzi_ultimi`, `ordini_richieste`, `paghe_bonifici_estratto`, `paghe_cedolini`, `paghe_pagamenti`, `pagopa_pagamenti_elenco`, `partita_doppia_debiti`, `partitario_pagamenti_natura`, `paypal_elenco`, `permessi_mensili_elenco`, `piano_dei_conti_elenco`, `pos_crediti_sumup`, `pos_registri_giorni`, `posta_allegati`, `posta_allegati_conteggi`, `posta_da_leggere`, `posta_messaggi`, `posta_mittenti_scartati`, `posta_regole`, `presenze`, `presenze_codici`, `presenze_consulente_ultimo`, `presenze_invii`, `preventivi_pagamenti`, `previsione_cassa`, `prezzi_acquisto_righe`, `prezzi_acquisto_storico`, `prima_nota`, `prima_nota_cassa_libro`, `prima_nota_prove`, `prima_nota_scarti`, `prima_nota_storico`, `prodotti`, `prodotti_acquistati_costi`, `produzioni`, `produzioni_origini`, `produzioni_schede`, `promemoria_titolare`, `protocollo_pratiche`, `rapporti_dettaglio`, `rapporto_eventi`, `recuperi_acconto_cedolino`, `report_fatture_2026`, `ricette`, `ricette_archivio_collegamenti`, `ricette_elenco`, `ricette_ingredienti`, `ricette_ingredienti_costo`, `ricette_ingredienti_scheda`, `ricette_margini`, `ricette_nutrizione`, `richieste_assenza`, `richieste_documenti`, `riscossione_elenco`, `riscossione_legami_cartella_operativo`, `riscossione_lettere_operativo`, `riscossione_rate_stato`, `riscossione_rateizzi_elenco`, `riscossione_scadenze_f24_operativo`, `riscossione_versamenti_operativo`, `ritenute_fatture`, `ritenute_mese`, `schede_tecniche`, `schede_tecniche_mancanti`, `scorte_minime`, `scritture_righe_elenco`, `scritture_squadrate`, `sedi`, `sistema_code_lettura`, `sistema_database`, `sistema_letture`, `sistema_operazioni`, `sistema_stato_dati`, `sistema_tabelle`, `smaltimenti`, `sumup_ricariche_da_assegnare`, `timbrature`, `tributi_locali_elenco`, `tributi_pagina`, `turni`, `turni_tipi`, `utenti_ammessi_elenco`, `veicoli_conducenti`, `veicoli_conducenti_elenco`, `veicoli_personali`, `verbali_adempimenti_operativo`, `verbali_altri`, `verbali_pec_adempimenti`, `verbali_personali`, `verbali_ricevute_operativo`
