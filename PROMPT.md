@@ -31,8 +31,9 @@ Il titolare non è un tecnico. Con lui valgono queste regole:
 | Costruzione | **Vite** | ogni pagina è un file a parte caricato solo quando serve: l'apertura non scarica tutto il gestionale |
 | Dati | client ufficiale `@supabase/supabase-js` con i **tipi generati dal database** | il codice conosce lo schema vero |
 | Letture | TanStack Query | cache, ricarica e stati «in caricamento / errore / vuoto» uguali ovunque |
-| Navigazione | React Router, un indirizzo per pagina e per filtro | i collegamenti del capitolo 11 sono veri indirizzi, condivisibili |
-| Stile | CSS con variabili del design system esistente (crema, inchiostro, terracotta; salvia per HR, Menu, Lotti) | niente secondo design system |
+| Base del sito | **shadcn-admin** (`satnaing/shadcn-admin`, licenza MIT): Vite + TypeScript + componenti shadcn/ui + TanStack Router, solo come impalcatura | menu laterale, ricerca, componenti accessibili già pronti. **La grafica non si usa** (capitolo 1A) |
+| Navigazione | TanStack Router (quello della base), un indirizzo per pagina e per filtro, menu scritto in un solo file (capitolo 1A) | i collegamenti del capitolo 11 sono veri indirizzi, condivisibili |
+| Stile | Tailwind (richiesto dalla base) con i **colori e i caratteri del design system esistente** (crema, inchiostro, terracotta; salvia per Personale, Cucina, Menu e B&B), mappati sulle variabili della base | niente secondo design system; la grafica della base non resta |
 | Prove | Vitest per la logica, Playwright per le pagine a 390, 768 e 1280 px | |
 
 Regole del sito nuovo:
@@ -47,6 +48,206 @@ Regole del sito nuovo:
 **Indirizzi che non possono cambiare**: le pagine esterne oggi in uso hanno link e QR già distribuiti (`albergatore.html`, `ospite.html`, `banco.html`, `portale.html`, `magazzino.html`, `carta.html`, `archivio-originali.html`). Devono continuare ad aprirsi agli stessi indirizzi, con gli stessi parametri.
 
 **Passaggio senza fermo**: il sito attuale resta in linea finché quello nuovo non copre le stesse pagine. Si pubblica il nuovo solo dopo il collaudo del titolare.
+
+## 1A. Struttura del gestionale: macro categorie e sotto categorie
+
+Il sito vecchio è cresciuto per sezioni tecniche (`s1`, `s2`, … `s22`): tre sezioni si chiamano «Collaboratori e paghe», gli estratti conto sono sparsi in quattro pagine, le riconciliazioni in tre sezioni. Il titolare non trova le cose. Nel sito nuovo il menu si costruisce **per ciò che il titolare vuole fare o trovare**, non per come è fatto il codice.
+
+### Regole della struttura
+
+1. **13 macro categorie** nel menu laterale, in questo ordine e con questi nomi (ogni pagina qui sotto riporta il suo indirizzo vecchio). Ognuna ha una **pagina d'ingresso** con una carta per ogni sotto categoria: titolo, un numero che conta qualcosa (da fare, da controllare, ultimo dato caricato) e il pulsante per entrare.
+2. **Al massimo 3 clic** da qualunque punto a qualunque pagina: macro categoria → sotto categoria → pagina.
+3. **Ogni pagina ha una sola casa.** Se serve anche altrove, compare nel riquadro «Vedi anche» con un collegamento. Mai due pagine uguali in posti diversi (nel sito vecchio `PagoPA` era in due sezioni: resta solo in Fisco › Cartelle, avvisi e rateizzi).
+4. **Cerca ovunque** (Ctrl+K e icona in alto): trova pagine, fornitori, fatture, estratti, movimenti, documenti. Cercare «estratto» o «Nexi» porta alla sezione Estratti conto.
+5. **Pulsante «Carica» sempre visibile** in alto, su ogni pagina: apre il motore di importazione (capitolo 4).
+6. **Il menu è scritto in un solo file** (`navigazione.ts`): macro categoria, sotto categoria, pagina, indirizzo, icona, chi la vede. Il menu, la pagina d'ingresso, la ricerca e i «Vedi anche» lo leggono da lì. Una pagina che non è in quel file non esiste. Una prova automatica controlla che ogni pagina del sito compaia nel file una volta sola.
+7. **Nomi in parole del titolare.** Niente sigle tecniche nei titoli. Nel menu: «Estratti conto», non «Estratti_documenti»; «Da collegare», non «Banca collegamenti».
+8. **Indirizzi nuovi leggibili**, nella forma `/macro/sotto/pagina` (esempio `/estratti-conto/carte`). Gli indirizzi vecchi `#/sN/…` si riscrivono da soli verso quelli nuovi (ogni pagina qui sotto riporta il suo indirizzo vecchio): link salvati, note e promemoria non si rompono.
+9. **Le pagine esterne non stanno nel menu** del gestionale (albergatore, ospite, banco, portale, carta): hanno il loro indirizzo e un solo collegamento da «Menu e B&B» e da «Personale e paghe».
+
+### Estratti conto: la sezione che il titolare cercava
+
+Qualunque estratto sta qui, qualunque sia la fonte. Dati letti il 10/12/2026 da `estratti_documenti`:
+
+| Fonte | Contenuto oggi | Dove nel menu |
+| --- | --- | --- |
+| Conti correnti | Banco BPM 5462 (27 estratti, fino al 30/11/2026), Banco BPM 5627 (10, chiuso, fino al 31/12/2023), BNL 3192 (14, fino al 31/12/2023), BNL 2380 (3, 2019) | Estratti conto › Conti correnti |
+| Carte di credito | estratti carta (finale 7620 fino al 31/01/2026, finale 9998 dal 01/03/2026, carta 11005282568 chiusa nel 2022) e «estratto carta con documenti» fatto dal gestionale | Estratti conto › Carte di credito |
+| PayPal | estratti PayPal e «estratto con fatture» fatto dal gestionale, fino al 30/11/2026 | Estratti conto › PayPal |
+| SumUp | resoconti del giorno (dal 03/08/2026), del mese e del mese con accrediti in banca | Estratti conto › SumUp |
+| POS | estratti POS storici fino al 20/11/2024 | Estratti conto › POS |
+
+Ogni scheda (un conto, una carta, PayPal, SumUp) mostra: ultimo estratto caricato; periodo coperto senza buchi; **quadratura** (saldo iniziale + movimenti = saldo finale, e il saldo iniziale è il finale del precedente); mesi mancanti con il pulsante «Carica»; l'elenco dei movimenti. Un conto chiuso (BPM 5627, BNL) è segnato «chiuso» e non genera avvisi di estratto mancante. In cima alla sezione la pagina «Tutti gli estratti e tutti i movimenti» cerca per testo, importo e data su tutti i conti insieme. Ogni movimento si apre sull'originale (capitolo 11). Quadratura e ricerca leggono le viste che già esistono: nessun calcolo nel browser.
+
+Le «riconciliazioni» (collegare un movimento al documento che lo spiega) non stanno qui: stanno in Riconciliazioni. Da ogni movimento senza spiegazione parte il collegamento diretto.
+
+### Le 13 macro categorie
+
+Per ogni pagina: titolo e indirizzo vecchio (utile come riferimento per le schede dell'appendice).
+
+### 1. Oggi (`/oggi`)
+
+Cosa serve adesso: da caricare, da decidere, da controllare, scadenze.
+
+| Sotto categoria | Pagine (indirizzo nuovo) |
+| --- | --- |
+| Il quadro del giorno | **Cose da guardare** (vecchio `#/s1/cose-da-guardare`); **Dashboard** (vecchio `#/s1/dashboard`); **Alert** (vecchio `#/s1/alert`) |
+| Scadenze | **Calendario e scadenze** (vecchio `#/s6/calendario`) |
+
+### 2. Carica (`/carica`)
+
+Un solo posto per far entrare documenti: file, posta, inserimento a mano.
+
+| Sotto categoria | Pagine (indirizzo nuovo) |
+| --- | --- |
+| Importa documenti | **Importa** (vecchio `#/s1/importa`) |
+| Inserisci a mano | **Inserisci** (vecchio `#/s1/inserisci`) |
+| Posta | **Posta in arrivo** (vecchio `#/s2/posta`); **Posta da leggere** (vecchio `#/s2/posta-parole`); **Mittenti email attendibili** (vecchio `#/s10/mittenti`) |
+
+### 3. Estratti conto (`/estratti-conto`)
+
+Qualunque estratto, di qualunque conto o carta, in un posto solo. Ogni conto ha la sua scheda: ultimo estratto, periodo coperto, quadratura, mesi mancanti.
+
+| Sotto categoria | Pagine (indirizzo nuovo) |
+| --- | --- |
+| Tutti gli estratti e tutti i movimenti | **Estratti** (vecchio `#/s3/estratti-tutti`) |
+| Conti correnti (Banco BPM 5462 e 5627, BNL 3192 e 2380) | **Conti** (vecchio `#/s3/conti`) |
+| Carte di credito (estratti Nexi e carte chiuse) | _pagina nuova: stessa vista degli estratti (`estratti_documenti`), filtrata per questo tipo di conto_ |
+| PayPal | **PayPal** (vecchio `#/s3/paypal`) |
+| SumUp (resoconti del giorno e del mese, accrediti) | _pagina nuova: stessa vista degli estratti (`estratti_documenti`), filtrata per questo tipo di conto_ |
+| POS (estratti storici) | _pagina nuova: stessa vista degli estratti (`estratti_documenti`), filtrata per questo tipo di conto_ |
+
+### 4. Acquisti e fornitori (`/acquisti`)
+
+Tutto ciò che si compra: fatture, fornitori, prezzi, noleggi.
+
+| Sotto categoria | Pagine (indirizzo nuovo) |
+| --- | --- |
+| Fatture ricevute | **Fatture** (vecchio `#/s2/fatture`); **Fatture estere** (vecchio `#/s2/estere`) |
+| Fornitori | **Fornitori** (vecchio `#/s2/fornitori`) |
+| Prezzi e listini | **Righe acquisti** (vecchio `#/s2/righeacquisti`); **Listini fornitori** (vecchio `#/s2/listini`); **Cataloghi fornitori** (vecchio `#/s14/cataloghi`); **Confronto prezzi** (vecchio `#/s14/comparatore`) |
+| Noleggi e veicoli | **Fascicoli noleggio** (vecchio `#/s8/fascicoli-noleggio`); **Auto e conducenti** (vecchio `#/s8/auto-e-conducenti`); **Verbali dei noleggi** (vecchio `#/s8/verbali-dei-noleggi`); **Costi dei noleggi** (vecchio `#/s8/costi-dei-noleggi`) |
+
+### 5. Vendite e incassi (`/vendite`)
+
+Tutto ciò che si incassa: chiusure di cassa, POS, fatture emesse, banco.
+
+| Sotto categoria | Pagine (indirizzo nuovo) |
+| --- | --- |
+| Chiusure e cassa | **Corrispettivi** (vecchio `#/s2/corrispettivi`); **Cassa** (vecchio `#/s3/cassa`); **Coerenza POS** (vecchio `#/s3/coerenza`) |
+| Fatture emesse | **Fatture emesse** (vecchio `#/s2/emesse`) |
+| Banco e pasticceria | **Banco e vendite** (vecchio `#/s14/banco`); **Cassa pasticceria** (vecchio `#/s14/cassa-pasticceria`) |
+
+### 6. Pagamenti (`/pagamenti`)
+
+Ciò che si deve pagare e come: scadenze, bonifici, assegni, carte personali.
+
+| Sotto categoria | Pagine (indirizzo nuovo) |
+| --- | --- |
+| Da pagare | **Da pagare** (vecchio `#/s3/pagare`); **Previsione di cassa** (vecchio `#/s3/previsione`) |
+| Bonifici | **Bonifici** (vecchio `#/s3/bonifici`); **Distinta bonifici** (vecchio `#/s3/distinta-bonifici`) |
+| Assegni | **Assegni** (vecchio `#/s3/assegni`); **Carnet** (vecchio `#/s3/carnet`); **Registro assegni** (vecchio `#/s3/registro-assegni`) |
+| Carte personali | **Carte personali** (vecchio `#/s3/cartepers`) |
+
+### 7. Prima nota e contabilità (`/contabilita`)
+
+I libri: prima nota, partita doppia, bilanci, mutui, soci, pacchetto per il commercialista.
+
+| Sotto categoria | Pagine (indirizzo nuovo) |
+| --- | --- |
+| Prima nota | **Prima nota** (vecchio `#/s3/registrazioni`); **Verifica prima nota** (vecchio `#/s3/verificapn`) |
+| Scritture e bilanci | **Partita doppia** (vecchio `#/s3/partita-doppia`); **Piano dei conti** (vecchio `#/s4/piano-dei-conti`); **Bilancio** (vecchio `#/s4/bilancio`); **Finanziaria** (vecchio `#/s4/finanziaria`); **Controllo mensile** (vecchio `#/s4/controllomese`); **Analitiche** (vecchio `#/s4/analitiche`) |
+| Mutui, finanziamenti e soci | **Mutui e finanziamenti** (vecchio `#/s4/beni`); **Dividendi ai soci** (vecchio `#/s4/dividendi`) |
+| Per il commercialista | **Pacchetto commercialista** (vecchio `#/s3/pacchetto`) |
+
+### 8. Riconciliazioni (`/riconciliazioni`)
+
+Tutte le quadrature in un posto solo: ciò che non torna e cosa manca.
+
+| Sotto categoria | Pagine (indirizzo nuovo) |
+| --- | --- |
+| Banca | **Da collegare** (vecchio `#/s3/collegare`); **Riconciliazione banca** (vecchio `#/s3/riconc`); **Regole banca** (vecchio `#/s3/regole-banca`) |
+| Documenti | **Riconciliazione: documenti** (vecchio `#/s3/riconc-documenti`) |
+| Stipendi | **Riconciliazione: stipendi** (vecchio `#/s3/riconc-stipendi`); **Riconciliazione pagamenti** (vecchio `#/s22/riconciliazione-pagamenti`) |
+| Estratti | **Verifica estratti** (vecchio `#/s22/verifica-estratti`); **Riconciliazione estratti** (vecchio `#/s22/riconciliazione-estratti`); **Prove bancarie** (vecchio `#/s22/prove-bancarie`); **Acquisizioni bancarie** (vecchio `#/s22/acquisizioni-bancarie`) |
+
+### 9. Fisco (`/fisco`)
+
+Tributi, cartelle, avvisi bonari, rateizzi, rottamazioni, F24, IVA, INPS, ritenute.
+
+| Sotto categoria | Pagine (indirizzo nuovo) |
+| --- | --- |
+| Tributi | **Tributi** (vecchio `#/s5/tributi`) |
+| Cartelle, avvisi e rateizzi | **Avvisi e cartelle** (vecchio `#/s5/avvisi`); **PagoPA** (vecchio `#/s5/pagopa`); **Atti amministrativi** (vecchio `#/s2/atti`) |
+| F24 e dichiarazioni | **F24** (vecchio `#/s6/f24`); **770 e dichiarazioni** (vecchio `#/s6/770`); **IVA** (vecchio `#/s6/iva`); **INPS** (vecchio `#/s6/inps`); **Ritenute** (vecchio `#/s6/ritenute`) |
+
+### 10. Personale e paghe (`/personale`)
+
+Persone, presenze, paghe e controlli del personale.
+
+| Sotto categoria | Pagine (indirizzo nuovo) |
+| --- | --- |
+| Persone | **Anagrafica** (vecchio `#/s11/anagrafica`); **Documenti personali** (vecchio `#/s11/documenti-personali`); **Assunzione e contratti** (vecchio `#/s11/contratti`); **Missioni** (vecchio `#/s11/missioni`) |
+| Presenze | **Foglio presenze** (vecchio `#/s11/presenze`); **Turni** (vecchio `#/s11/turni`); **Ferie e permessi** (vecchio `#/s11/ferie`); **Timbrature** (vecchio `#/s11/timbrature`) |
+| Paghe | **Fascicolo paghe** (vecchio `#/s12/fascicolo-paghe`); **Paghe (netti)** (vecchio `#/s12/cedolini`); **13ª e 14ª** (vecchio `#/s12/tredicesima`); **TFR** (vecchio `#/s12/tfr`); **Calcola F24** (vecchio `#/s12/calcola-f24`); **Riepilogo salari** (vecchio `#/s22/riepilogo-salari`) |
+| Controlli del personale | **Pannello di controllo** (vecchio `#/s22/pannello-hr`); **Da controllare** (vecchio `#/s22/da-controllare`); **Diagnostica** (vecchio `#/s22/diagnostica-hr`); **Rapporti finanziari** (vecchio `#/s22/rapporti-finanziari`); **Consulente** (vecchio `#/s22/consulente`); **Documenti azienda** (vecchio `#/s22/documenti-azienda`); **Impostazioni** (vecchio `#/s22/impostazioni-hr`) |
+| Portale dei collaboratori (indirizzo esterno) | **Portale collaboratori** (vecchio `#/s13/portale-collaboratori`) |
+
+### 11. Cucina e magazzino (`/cucina`)
+
+Magazzino, ricette, produzione, lotti e HACCP.
+
+| Sotto categoria | Pagine (indirizzo nuovo) |
+| --- | --- |
+| Magazzino | **Fornitori e dizionario** (vecchio `#/s14/associa`); **Magazzino** (vecchio `#/s14/magazzino`); **Carico merci** (vecchio `#/s14/ricezione`); **Scorte minime** (vecchio `#/s14/scorte`); **Lavagna magazzino** (vecchio `#/s14/lavagna`); **Ordini** (vecchio `#/s14/ordini`); **Richieste da ordinare** (vecchio `#/s14/richieste`) |
+| Ricette e produzione | **Ricettario** (vecchio `#/s14/ricette`); **Produzione** (vecchio `#/s14/produzione`); **Costi acquistati** (vecchio `#/s14/costiacq`) |
+| Registri e controlli | **Libro allergeni** (vecchio `#/s15/allergeni`); **HACCP** (vecchio `#/s15/haccp`); **Lotti e archivio** (vecchio `#/s15/archivio`); **Smaltimenti** (vecchio `#/s15/smaltimenti`); **Etichette** (vecchio `#/s15/etichette`); **Impostazioni HACCP** (vecchio `#/s16/impostazioni-haccp`) |
+| Reparti (tablet) | **Home reparti** (vecchio `#/s17/home-reparti`) |
+
+### 12. Menu e B&B (`/menu-bb`)
+
+Il menu del locale e le colazioni per gli alberghi.
+
+| Sotto categoria | Pagine (indirizzo nuovo) |
+| --- | --- |
+| Menu | **Catalogo** (vecchio `#/s18/prodotti`); **Carta e QR** (vecchio `#/s18/carta`); **Ordini del locale** (vecchio `#/s18/ordini-locale`) |
+| B&B: area del titolare | **Strutture** (vecchio `#/s19/strutture`); **Camere** (vecchio `#/s19/camere`); **Offerte** (vecchio `#/s19/offerte`); **Ordini del giorno** (vecchio `#/s19/ordini-del-giorno`); **Ricariche** (vecchio `#/s19/ricariche`); **Incassi** (vecchio `#/s19/incassi`); **Banco** (vecchio `#/s19/banco`); **Impostazioni** (vecchio `#/s19/impostazioni-bb`) |
+| B&B: pagine esterne (albergatore e ospite) | **Area dell'albergatore** (vecchio `#/s20/area-albergatore`); **Pagine dell'ospite** (vecchio `#/s21/pagine-ospite`) |
+
+### 13. Archivio e impostazioni (`/archivio`)
+
+Cercare qualunque documento, controlli e impostazioni del sistema.
+
+| Sotto categoria | Pagine (indirizzo nuovo) |
+| --- | --- |
+| Archivio | **Archivio** (vecchio `#/s2/archivio`); **Scheda protocollo** (vecchio `#/s2/protocollo`) |
+| Controlli | **Controlli e consulente** (vecchio `#/s9/controlli-e-consulente`) |
+| Impostazioni | **Utenti e accessi** (vecchio `#/s10/utenti`); **Collegamenti** (vecchio `#/s10/collegamenti`); **Sistema** (vecchio `#/s10/sistema`); **Da dove arrivano i dati** (vecchio `#/s10/fonti-dati`) |
+
+### Pagine tolte dal sito vecchio
+
+Non si ricostruiscono: `s4/previsioni` e `s7/vecchie-voci-fiscali` (segnaposto senza dati), `s14/archivio-dolce` (porta già alle ricette), `s3/pagopa` (doppione di `s5/pagopa`), il pannello «stato» e il pannello «esterno» (nessuna tabella chiamata).
+
+### Come è fatta ogni pagina d'ingresso
+
+- Titolo e una riga che dice a cosa serve.
+- Una carta per sotto categoria: nome, **un numero** (quante cose da fare o da controllare; per gli estratti: mesi mancanti), pulsante «Apri».
+- In alto a destra il pulsante «Carica» e la ricerca.
+- Sotto, «Cosa è cambiato di recente» (ultimi documenti entrati in quell'area, con link all'originale).
+- Nessun testo tecnico, nessuna tabella lunga: l'elenco completo sta nella pagina interna.
+
+### Grafica
+
+La grafica **non** è quella della base grafica scelta: il titolare non la vuole. Della base si usa solo l'impalcatura (menu laterale che si chiude su tablet, ricerca, componenti accessibili). Tutto il resto è del gestionale:
+
+- colori e tipo di carattere del design system esistente: sfondo crema, testo inchiostro, accento terracotta; salvia per le aree Personale, Cucina e Menu e B&B;
+- menu laterale **chiaro** (crema), voci grandi, una icona semplice per macro categoria, sotto categorie che si aprono sotto la voce;
+- tabelle sobrie: riga alta almeno 44 px, importi allineati a destra con le migliaia, stato con parola e colore (mai solo colore);
+- pulsante principale sempre terracotta, uno solo per schermata;
+- tablet e telefono: il menu diventa una barra in basso con le macro categorie più usate (Oggi, Carica, Estratti conto, Pagamenti) e «Altro»;
+- prima di costruire altre pagine, **un'anteprima su tre schermate** (Oggi, Estratti conto, una tabella) da far vedere al titolare: se non gli piace si cambia lì, non dopo 126 pagine.
+
+---
 
 ## 2. Cosa esiste già e non si rifà
 
@@ -424,13 +625,14 @@ Tutto questo parte da solo all'arrivo della fattura XML: non serve un secondo ca
 6. i tre casi distinti: in caricamento, errore di lettura, zero vero;
 7. prima a 390 px, poi 768 e 1280; tocchi di almeno 44 px; tabelle a card impilate fino a 1024 px; pulsanti sempre visibili;
 8. la riga in `fonti_dati` se introduce o cambia una fonte, e le righe nell'albero se introduce una tabella o un legame;
-9. prove automatiche e controlli verdi.
+9. il posto nel menu: la pagina è in `navigazione.ts` una sola volta, nella macro categoria e sotto categoria del capitolo 1A, con il suo «Vedi anche»;
+10. prove automatiche e controlli verdi.
 
 ---
 
 ## Appendice: tutte le pagine del gestionale
 
-Sono le pagine del sito attuale, da ricostruire. Per ognuna: scopo, chi la usa, passi, tabelle e viste lette, tabelle scritte, funzioni del database chiamate e in quali altre pagine compare ciò che scrive. L'indirizzo tra parentesi è quello del sito attuale, utile come riferimento. Elenco ricostruito dal codice e dalle schede il 10/12/2026.
+Sono le pagine del sito attuale, da ricostruire. Sono raggruppate come nel sito vecchio; **il posto che hanno nel menu nuovo è quello del capitolo 1A**. Per ognuna: scopo, chi la usa, passi, tabelle e viste lette, tabelle scritte, funzioni del database chiamate e in quali altre pagine compare ciò che scrive. L'indirizzo tra parentesi è quello del sito attuale, utile come riferimento. Elenco ricostruito dal codice e dalle schede il 10/12/2026.
 
 ### Pagine iniziali
 
