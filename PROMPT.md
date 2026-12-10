@@ -438,7 +438,7 @@ Il libro cassa è la **vista `prima_nota_cassa_libro`** (dal 2026). Unisce tre f
 - I movimenti arrivano **solo dagli estratti** (`estratti`, `movimenti_banca`). Le liste dell'home banking valgono come estratto.
 - Una riga `registro='banca'` nasce quando un movimento è **legato a una fattura**: la funzione `contabilita_aggancia()` copia ogni collegamento attivo di `banca_collegamenti` (fattura dal 2026, movimento dal 2026, importo presente) in `prima_nota` con importo negativo, metodo dedotto dalla descrizione (assegno, SDD, carta, bonifico), esito `riconciliato`, fonte «collegamento bancario automatico». Non duplica se la coppia fattura–movimento c'è già.
 - `prima_nota_da_report()` applica il rapporto «Fatture ricevute 2026» caricato dal titolare (12/11/2026): per ogni riga cerca la fattura per numero + data + totale (o netto da pagare); se non la trova o ne trova più d'una scrive in `prima_nota_scarti` («fattura non ancora letta», «fattura ambigua», «metodo di pagamento non indicato») e non inventa nulla.
-- Oggi la prima nota ha: banca 337 righe, carta 30, cassa 788, SumUp 56. La banca non è una copia dell'estratto: le voci senza significato contabile restano in lista «da classificare». Fa fede il saldo dell'estratto ufficiale: si mostrano saldo del gestionale, saldo dell'estratto e differenza.
+- La banca non è una copia dell'estratto: le voci senza significato contabile restano in lista «da classificare». Fa fede il saldo dell'estratto ufficiale: si mostrano saldo del gestionale, saldo dell'estratto e differenza.
 - Altri conti: SumUp (`movimenti_sumup`), PayPal (`paypal_movimenti`), carte (`carte_movimenti`).
 
 **Manuale contro automatico**: una riga scritta a mano è una dichiarazione. Quando arriva il dato automatico con importo, direzione e data coincidenti, quest'ultimo la sostituisce e restano autore e data. Se i candidati sono più d'uno non si sovrascrive: si propone. **Giroconti** tra conti dell'azienda: un solo movimento collegato, né costo né ricavo.
@@ -494,10 +494,11 @@ Livelli di certezza di un pagamento: previsto, predisposto, documentato, trovato
 ### 9A.1 Assegni
 **Stati** (`assegni.stato_ciclo`): `compilato`, `documento_mancante`, `in_attesa_banca`, `da_verificare`, `pagato_riconciliato`. Finali: `annullato`, `stornato`, `respinto`, `sostituito`, `archiviato`, `scaduto`.
 **Funzioni** (le uniche che scrivono): `assegni_carnet_crea`, `assegni_carnet_stato`, `assegni_carnet_foto`, `assegni_genera_carnet`, `assegno_emetti` (importo positivo al centesimo, beneficiario obbligatorio; lo stato dipende da movimento in banca, foto del fronte, data di emissione), `assegno_associa_fattura(assegno, fattura, quota)` (stesso fornitore; fattura non già pagata né coperta da altri assegni; quote ≤ importo dell'assegno e ≤ residuo della fattura), `assegno_dissocia_fattura`, `assegno_conferma_riconciliazione(assegno, movimento)` (movimento negativo, non già legato a un altro assegno → `pagato_riconciliato`), `assegno_annulla`, `assegno_rettifica`, `assegno_sostituisci`, `assegno_storna`, `assegno_foto`.
-**Job `assegni-esatti`** (ogni 15 minuti, `assegni_aggancia_esatti()`) lavora sulla vista `assegni_banca` (movimenti con numero assegno, visto una volta, non ancora collegato, dal 2026) in due passaggi:
+**Cosa vuol dire «cerca in banca»**: il sito non si collega alla banca. Guarda le righe dell'estratto che il titolare ha già caricato (`movimenti_banca`) e cerca quelle che nella descrizione hanno un numero di assegno. Se l'estratto non è caricato, non trova nulla: per questo vale il promemoria del 5.
+**Job `assegni-esatti`** (ogni 15 minuti, `assegni_aggancia_esatti()`) lavora sulla vista `assegni_banca` (righe d'estratto con numero assegno, visto una volta, non ancora collegato, dal 2026) in due passaggi:
 1. assegno **compilato dal titolare** con fatture le cui quote sommano all'importo della banca → crea il collegamento in `banca_collegamenti` con esito `automatico`;
 2. assegno **visto solo in banca** → si collega da solo **solo se** esiste UNA fattura ricevuta (non nota di credito, dal 2025, importo `netto_da_pagare`/`totale` uguale al centesimo, data entro 150 giorni prima, fornitore non «non si paga», nessun conflitto con `report_fatture_2026` né con collegamenti annullati) e un solo candidato per movimento.
-Altrimenti resta «da riconciliare» nelle pagine Assegni e Registro assegni, e decide il titolare. **I 6 assegni 2026 già noti restano «da associare»** (li registra lui).
+Altrimenti resta «da riconciliare» nelle pagine Assegni e Registro assegni, e decide il titolare. Il sito non registra mai un assegno al posto del titolare.
 
 ### 9A.2 Coerenza POS (pagina `#/s3/coerenza`)
 Vista `coerenza_pos_giornaliera`: per ogni giorno confronta `corrispettivi.pagato_elettronico` (dall'XML del registratore) con il **POS totale = Numia + SumUp + Nexi + PagoBancomat** (da `pos_registri_giorni` e `incassi_pos_storici`). Esiti: `quadra` (uguali al centesimo), `da_verificare`, `senza_corrispettivo` (XML assente, non è errore), `chiusa_col_giorno_dopo` (XML a 0 ma POS>0 e chiusura positiva nei 2 giorni dopo: il POS si somma al giorno della chiusura), `fonte_bancaria_mancante` (giorno oltre l'ultimo movimento bancario letto). Seconda tabella `pos_crediti_sumup`: vendite lorde, accrediti riscontrati sul conto SumUp tramite codice transazione e PID del versamento (`sumup_versamenti` contro `movimenti_sumup`), commissioni dai versamenti, credito aperto; stato `accreditato`/`parziale`/`da_verificare`, atteso il giorno dopo. Ogni giorno si apre su corrispettivo, righe POS e movimenti.
@@ -715,7 +716,7 @@ Tutto questo parte da solo all'arrivo della fattura XML: non serve un secondo ca
 ## 16. Decisioni del titolare da rispettare sempre
 
 - I preventivi sono fuori dalle priorità.
-- Sei assegni del 2026 restano «da collegare»: li registra il titolare.
+- Gli assegni li registra solo il titolare; il sito non ne inventa e non ne collega al posto suo.
 - Rate di riscossione: nessun pagamento inventato; dichiarazione, scadenza e prova restano distinte.
 - Duplicati: si elimina solo la copia identica byte per byte, dopo aver verificato che il primario è integro. Nel database la manutenzione ordinaria evita `DROP`, `DELETE`, `TRUNCATE`.
 - Supabase Storage è il deposito; nessuna azione su Google Drive oltre al recupero.
