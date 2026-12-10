@@ -406,6 +406,7 @@ export const NAVIGAZIONE: MacroCategoria[] = [
       {
         titolo: 'Portale dei collaboratori',
         pagine: [
+          { titolo: 'Novità del sito nuovo', percorso: '/archivio/impostazioni/novita', pronta: true },
           { titolo: 'Portale collaboratori', percorso: '/personale/portale-dei-collaboratori/portale-collaboratori', vecchio: 's13/portale-collaboratori', pronta: false },
         ],
       },
