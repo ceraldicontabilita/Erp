@@ -4,6 +4,15 @@ export type Novita = { data: string; titolo: string; righe: string[] }
 export const NOVITA: Novita[] = [
   {
     data: '2026-12-10',
+    titolo: 'Fatture Anthropic lette e giorni chiusi il giorno dopo',
+    righe: [
+      '39 fatture Anthropic del 2026 erano scartate per errore: ora sono tra le fatture estere.',
+      'Oggi non chiede più i corrispettivi dei giorni chiusi col giorno dopo: resta solo il 09/12.',
+      'Torna l’avviso delle fatture estere senza pagamento collegato: chiede l’estratto della carta.',
+    ],
+  },
+  {
+    data: '2026-12-10',
     titolo: 'Estratti conto: solo i pagamenti fatti',
     righe: [
       'Ogni conto mostra solo i pagamenti fatti: a chi, quanto e la fattura o la spiegazione.',
