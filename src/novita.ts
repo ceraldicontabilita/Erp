@@ -4,6 +4,15 @@ export type Novita = { data: string; titolo: string; righe: string[] }
 export const NOVITA: Novita[] = [
   {
     data: '2026-12-10',
+    titolo: 'Estratti conto: solo i pagamenti fatti',
+    righe: [
+      'Ogni conto mostra solo i pagamenti fatti: a chi, quanto e la fattura o la spiegazione.',
+      'Le entrate e le ricariche di PayPal dalla banca non compaiono più.',
+      'In alto l’avviso dei pagamenti senza fattura o senza spiegazione, con «Mostra solo questi».',
+    ],
+  },
+  {
+    data: '2026-12-10',
     titolo: 'Indirizzo di anteprima e pagina Novità',
     righe: [
       'Il sito nuovo si vede a un suo indirizzo di anteprima e si aggiorna da solo a ogni modifica unita.',
