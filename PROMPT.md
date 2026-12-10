@@ -22,6 +22,8 @@ Il titolare non è un tecnico. Con lui valgono queste regole:
 5. Eliminazioni, pagamenti, invii e pubblicazioni: solo con il suo sì esplicito, detto in chat.
 6. Tieni il codice pulito: niente codice commentato, logiche superate o pagine morte.
 
+**Le pagine sono relazionali.** Ogni numero, nome o riga si apre sul dato da cui nasce, e da lì si risale a documento originale, fattura, pagamento, lotto. Una pagina non ha dati suoi: legge e collega quelli del database (cap. 11).
+
 ## 1. Con cosa si costruisce il sito nuovo
 
 | Pezzo | Scelta | Perché |
@@ -658,6 +660,14 @@ Tutto questo parte da solo all'arrivo della fattura XML: non serve un secondo ca
 - Ogni modifica agli ingredienti ricalcola gli allergeni e li rimette da confermare.
 - Il food cost usa lo stesso motore dello scarico (nome nostro, FIFO, confezione).
 - Prodotti comprati già pronti non hanno ricetta: si assegnano al fornitore. Ingredienti e allergeni vengono dalla scheda tecnica originale (`schede_tecniche`); un dato non scritto resta mancante, non vuol dire «nessun allergene».
+
+**Etichetta del lotto prodotto (obbligatoria)**
+
+- Dalla ricetta il titolare crea un lotto con «Produci» e deve poterlo **stampare su foglio da 80 × 290 mm** (rotolo termico, larghezza 80 mm, lunghezza fissa 290 mm, impostata come formato di pagina della stampa).
+- Sull'etichetta, oltre a nome del prodotto, lotto, data di produzione, scadenza e allergeni, c'è **una riga per ogni ingrediente**: **nome canonico** (`nome_nostro`), **fornitore**, **numero e data della fattura** da cui è stato scaricato, e il lotto del fornitore se c'è. Questi dati sono già in `produzioni_origini` (`nome_nostro`, `fornitore`, `fattura`, `data_fattura`, `lotto_fornitore`): l'etichetta li legge da lì, non li riscrive.
+- Se un ingrediente è stato scaricato da più fatture, si stampa una riga per fattura. Se un'origine manca, la riga dice «origine non registrata»: mai un dato inventato.
+- Stampa e ristampa si registrano in `etichette_stampe` (funzione `etichetta_registra`). Il testo deve entrare nei 290 mm: se gli ingredienti sono molti si riduce il carattere fino a un minimo leggibile, poi si va a seconda etichetta, mai testo tagliato.
+- Prova di accettazione: produrre una ricetta di prova, stampare l'etichetta e controllare riga per riga che fornitore e numero fattura coincidano con il magazzino.
 
 **HACCP**
 
