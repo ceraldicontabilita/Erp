@@ -14,11 +14,19 @@ import { Route as GestionaleRouteImport } from './routes/_gestionale'
 import { Route as AccediRouteImport } from './routes/accedi'
 import { Route as GestionaleMacroRouteImport } from './routes/_gestionale/$macro'
 import { Route as GestionaleEstrattiContoRouteImport } from './routes/_gestionale/estratti-conto'
-import { Route as GestionaleOggiRouteImport } from './routes/_gestionale/oggi'
 import { Route as GestionaleEstrattiContoArchivioRouteImport } from './routes/_gestionale/estratti-conto_.archivio'
+import { Route as GestionaleOggiIndexRouteImport } from './routes/_gestionale/oggi/index'
 import { Route as GestionaleMacroSottoSplatRouteImport } from './routes/_gestionale/$macro/$sotto/$'
+import { Route as GestionaleAcquistiFattureRicevuteFattureRouteImport } from './routes/_gestionale/acquisti/fatture-ricevute/fatture'
+import { Route as GestionaleAcquistiFattureRicevuteFattureEstereRouteImport } from './routes/_gestionale/acquisti/fatture-ricevute/fatture-estere'
+import { Route as GestionaleAcquistiFornitoriFornitoriRouteImport } from './routes/_gestionale/acquisti/fornitori/fornitori'
 import { Route as GestionaleArchivioImpostazioniNovitaRouteImport } from './routes/_gestionale/archivio/impostazioni/novita'
 import { Route as GestionaleContabilitaPrimaNotaPrimaNotaRouteImport } from './routes/_gestionale/contabilita/prima-nota/prima-nota'
+import { Route as GestionaleFiscoF24EDichiarazioniF24RouteImport } from './routes/_gestionale/fisco/f24-e-dichiarazioni/f24'
+import { Route as GestionaleOggiScadenzeCalendarioEScadenzeRouteImport } from './routes/_gestionale/oggi/scadenze/calendario-e-scadenze'
+import { Route as GestionalePagamentiDaPagareDaPagareRouteImport } from './routes/_gestionale/pagamenti/da-pagare/da-pagare'
+import { Route as GestionaleVenditeChiusureECassaCorrispettiviRouteImport } from './routes/_gestionale/vendite/chiusure-e-cassa/corrispettivi'
+import { Route as GestionaleVenditeFattureEmesseFattureEmesseRouteImport } from './routes/_gestionale/vendite/fatture-emesse/fatture-emesse'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -44,22 +52,40 @@ const GestionaleEstrattiContoRoute = GestionaleEstrattiContoRouteImport.update({
   path: '/estratti-conto',
   getParentRoute: () => GestionaleRoute,
 } as any)
-const GestionaleOggiRoute = GestionaleOggiRouteImport.update({
-  id: '/oggi',
-  path: '/oggi',
-  getParentRoute: () => GestionaleRoute,
-} as any)
 const GestionaleEstrattiContoArchivioRoute =
   GestionaleEstrattiContoArchivioRouteImport.update({
     id: '/estratti-conto_/archivio',
     path: '/estratti-conto/archivio',
     getParentRoute: () => GestionaleRoute,
   } as any)
+const GestionaleOggiIndexRoute = GestionaleOggiIndexRouteImport.update({
+  id: '/oggi/',
+  path: '/oggi/',
+  getParentRoute: () => GestionaleRoute,
+} as any)
 const GestionaleMacroSottoSplatRoute =
   GestionaleMacroSottoSplatRouteImport.update({
     id: '/$sotto/$',
     path: '/$sotto/$',
     getParentRoute: () => GestionaleMacroRoute,
+  } as any)
+const GestionaleAcquistiFattureRicevuteFattureRoute =
+  GestionaleAcquistiFattureRicevuteFattureRouteImport.update({
+    id: '/acquisti/fatture-ricevute/fatture',
+    path: '/acquisti/fatture-ricevute/fatture',
+    getParentRoute: () => GestionaleRoute,
+  } as any)
+const GestionaleAcquistiFattureRicevuteFattureEstereRoute =
+  GestionaleAcquistiFattureRicevuteFattureEstereRouteImport.update({
+    id: '/acquisti/fatture-ricevute/fatture-estere',
+    path: '/acquisti/fatture-ricevute/fatture-estere',
+    getParentRoute: () => GestionaleRoute,
+  } as any)
+const GestionaleAcquistiFornitoriFornitoriRoute =
+  GestionaleAcquistiFornitoriFornitoriRouteImport.update({
+    id: '/acquisti/fornitori/fornitori',
+    path: '/acquisti/fornitori/fornitori',
+    getParentRoute: () => GestionaleRoute,
   } as any)
 const GestionaleArchivioImpostazioniNovitaRoute =
   GestionaleArchivioImpostazioniNovitaRouteImport.update({
@@ -73,28 +99,74 @@ const GestionaleContabilitaPrimaNotaPrimaNotaRoute =
     path: '/contabilita/prima-nota/prima-nota',
     getParentRoute: () => GestionaleRoute,
   } as any)
+const GestionaleFiscoF24EDichiarazioniF24Route =
+  GestionaleFiscoF24EDichiarazioniF24RouteImport.update({
+    id: '/fisco/f24-e-dichiarazioni/f24',
+    path: '/fisco/f24-e-dichiarazioni/f24',
+    getParentRoute: () => GestionaleRoute,
+  } as any)
+const GestionaleOggiScadenzeCalendarioEScadenzeRoute =
+  GestionaleOggiScadenzeCalendarioEScadenzeRouteImport.update({
+    id: '/oggi/scadenze/calendario-e-scadenze',
+    path: '/oggi/scadenze/calendario-e-scadenze',
+    getParentRoute: () => GestionaleRoute,
+  } as any)
+const GestionalePagamentiDaPagareDaPagareRoute =
+  GestionalePagamentiDaPagareDaPagareRouteImport.update({
+    id: '/pagamenti/da-pagare/da-pagare',
+    path: '/pagamenti/da-pagare/da-pagare',
+    getParentRoute: () => GestionaleRoute,
+  } as any)
+const GestionaleVenditeChiusureECassaCorrispettiviRoute =
+  GestionaleVenditeChiusureECassaCorrispettiviRouteImport.update({
+    id: '/vendite/chiusure-e-cassa/corrispettivi',
+    path: '/vendite/chiusure-e-cassa/corrispettivi',
+    getParentRoute: () => GestionaleRoute,
+  } as any)
+const GestionaleVenditeFattureEmesseFattureEmesseRoute =
+  GestionaleVenditeFattureEmesseFattureEmesseRouteImport.update({
+    id: '/vendite/fatture-emesse/fatture-emesse',
+    path: '/vendite/fatture-emesse/fatture-emesse',
+    getParentRoute: () => GestionaleRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/accedi': typeof AccediRoute
   '/$macro': typeof GestionaleMacroRouteWithChildren
   '/estratti-conto': typeof GestionaleEstrattiContoRoute
-  '/oggi': typeof GestionaleOggiRoute
   '/estratti-conto/archivio': typeof GestionaleEstrattiContoArchivioRoute
+  '/oggi/': typeof GestionaleOggiIndexRoute
   '/$macro/$sotto/$': typeof GestionaleMacroSottoSplatRoute
+  '/acquisti/fatture-ricevute/fatture': typeof GestionaleAcquistiFattureRicevuteFattureRoute
+  '/acquisti/fatture-ricevute/fatture-estere': typeof GestionaleAcquistiFattureRicevuteFattureEstereRoute
+  '/acquisti/fornitori/fornitori': typeof GestionaleAcquistiFornitoriFornitoriRoute
   '/archivio/impostazioni/novita': typeof GestionaleArchivioImpostazioniNovitaRoute
   '/contabilita/prima-nota/prima-nota': typeof GestionaleContabilitaPrimaNotaPrimaNotaRoute
+  '/fisco/f24-e-dichiarazioni/f24': typeof GestionaleFiscoF24EDichiarazioniF24Route
+  '/oggi/scadenze/calendario-e-scadenze': typeof GestionaleOggiScadenzeCalendarioEScadenzeRoute
+  '/pagamenti/da-pagare/da-pagare': typeof GestionalePagamentiDaPagareDaPagareRoute
+  '/vendite/chiusure-e-cassa/corrispettivi': typeof GestionaleVenditeChiusureECassaCorrispettiviRoute
+  '/vendite/fatture-emesse/fatture-emesse': typeof GestionaleVenditeFattureEmesseFattureEmesseRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/accedi': typeof AccediRoute
   '/$macro': typeof GestionaleMacroRouteWithChildren
   '/estratti-conto': typeof GestionaleEstrattiContoRoute
-  '/oggi': typeof GestionaleOggiRoute
   '/estratti-conto/archivio': typeof GestionaleEstrattiContoArchivioRoute
+  '/oggi': typeof GestionaleOggiIndexRoute
   '/$macro/$sotto/$': typeof GestionaleMacroSottoSplatRoute
+  '/acquisti/fatture-ricevute/fatture': typeof GestionaleAcquistiFattureRicevuteFattureRoute
+  '/acquisti/fatture-ricevute/fatture-estere': typeof GestionaleAcquistiFattureRicevuteFattureEstereRoute
+  '/acquisti/fornitori/fornitori': typeof GestionaleAcquistiFornitoriFornitoriRoute
   '/archivio/impostazioni/novita': typeof GestionaleArchivioImpostazioniNovitaRoute
   '/contabilita/prima-nota/prima-nota': typeof GestionaleContabilitaPrimaNotaPrimaNotaRoute
+  '/fisco/f24-e-dichiarazioni/f24': typeof GestionaleFiscoF24EDichiarazioniF24Route
+  '/oggi/scadenze/calendario-e-scadenze': typeof GestionaleOggiScadenzeCalendarioEScadenzeRoute
+  '/pagamenti/da-pagare/da-pagare': typeof GestionalePagamentiDaPagareDaPagareRoute
+  '/vendite/chiusure-e-cassa/corrispettivi': typeof GestionaleVenditeChiusureECassaCorrispettiviRoute
+  '/vendite/fatture-emesse/fatture-emesse': typeof GestionaleVenditeFattureEmesseFattureEmesseRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -103,11 +175,19 @@ export interface FileRoutesById {
   '/accedi': typeof AccediRoute
   '/_gestionale/$macro': typeof GestionaleMacroRouteWithChildren
   '/_gestionale/estratti-conto': typeof GestionaleEstrattiContoRoute
-  '/_gestionale/oggi': typeof GestionaleOggiRoute
   '/_gestionale/estratti-conto_/archivio': typeof GestionaleEstrattiContoArchivioRoute
+  '/_gestionale/oggi/': typeof GestionaleOggiIndexRoute
   '/_gestionale/$macro/$sotto/$': typeof GestionaleMacroSottoSplatRoute
+  '/_gestionale/acquisti/fatture-ricevute/fatture': typeof GestionaleAcquistiFattureRicevuteFattureRoute
+  '/_gestionale/acquisti/fatture-ricevute/fatture-estere': typeof GestionaleAcquistiFattureRicevuteFattureEstereRoute
+  '/_gestionale/acquisti/fornitori/fornitori': typeof GestionaleAcquistiFornitoriFornitoriRoute
   '/_gestionale/archivio/impostazioni/novita': typeof GestionaleArchivioImpostazioniNovitaRoute
   '/_gestionale/contabilita/prima-nota/prima-nota': typeof GestionaleContabilitaPrimaNotaPrimaNotaRoute
+  '/_gestionale/fisco/f24-e-dichiarazioni/f24': typeof GestionaleFiscoF24EDichiarazioniF24Route
+  '/_gestionale/oggi/scadenze/calendario-e-scadenze': typeof GestionaleOggiScadenzeCalendarioEScadenzeRoute
+  '/_gestionale/pagamenti/da-pagare/da-pagare': typeof GestionalePagamentiDaPagareDaPagareRoute
+  '/_gestionale/vendite/chiusure-e-cassa/corrispettivi': typeof GestionaleVenditeChiusureECassaCorrispettiviRoute
+  '/_gestionale/vendite/fatture-emesse/fatture-emesse': typeof GestionaleVenditeFattureEmesseFattureEmesseRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -116,22 +196,38 @@ export interface FileRouteTypes {
     | '/accedi'
     | '/$macro'
     | '/estratti-conto'
-    | '/oggi'
     | '/estratti-conto/archivio'
+    | '/oggi/'
     | '/$macro/$sotto/$'
+    | '/acquisti/fatture-ricevute/fatture'
+    | '/acquisti/fatture-ricevute/fatture-estere'
+    | '/acquisti/fornitori/fornitori'
     | '/archivio/impostazioni/novita'
     | '/contabilita/prima-nota/prima-nota'
+    | '/fisco/f24-e-dichiarazioni/f24'
+    | '/oggi/scadenze/calendario-e-scadenze'
+    | '/pagamenti/da-pagare/da-pagare'
+    | '/vendite/chiusure-e-cassa/corrispettivi'
+    | '/vendite/fatture-emesse/fatture-emesse'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/accedi'
     | '/$macro'
     | '/estratti-conto'
-    | '/oggi'
     | '/estratti-conto/archivio'
+    | '/oggi'
     | '/$macro/$sotto/$'
+    | '/acquisti/fatture-ricevute/fatture'
+    | '/acquisti/fatture-ricevute/fatture-estere'
+    | '/acquisti/fornitori/fornitori'
     | '/archivio/impostazioni/novita'
     | '/contabilita/prima-nota/prima-nota'
+    | '/fisco/f24-e-dichiarazioni/f24'
+    | '/oggi/scadenze/calendario-e-scadenze'
+    | '/pagamenti/da-pagare/da-pagare'
+    | '/vendite/chiusure-e-cassa/corrispettivi'
+    | '/vendite/fatture-emesse/fatture-emesse'
   id:
     | '__root__'
     | '/'
@@ -139,11 +235,19 @@ export interface FileRouteTypes {
     | '/accedi'
     | '/_gestionale/$macro'
     | '/_gestionale/estratti-conto'
-    | '/_gestionale/oggi'
     | '/_gestionale/estratti-conto_/archivio'
+    | '/_gestionale/oggi/'
     | '/_gestionale/$macro/$sotto/$'
+    | '/_gestionale/acquisti/fatture-ricevute/fatture'
+    | '/_gestionale/acquisti/fatture-ricevute/fatture-estere'
+    | '/_gestionale/acquisti/fornitori/fornitori'
     | '/_gestionale/archivio/impostazioni/novita'
     | '/_gestionale/contabilita/prima-nota/prima-nota'
+    | '/_gestionale/fisco/f24-e-dichiarazioni/f24'
+    | '/_gestionale/oggi/scadenze/calendario-e-scadenze'
+    | '/_gestionale/pagamenti/da-pagare/da-pagare'
+    | '/_gestionale/vendite/chiusure-e-cassa/corrispettivi'
+    | '/_gestionale/vendite/fatture-emesse/fatture-emesse'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -189,18 +293,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GestionaleEstrattiContoRouteImport
       parentRoute: typeof GestionaleRoute
     }
-    '/_gestionale/oggi': {
-      id: '/_gestionale/oggi'
-      path: '/oggi'
-      fullPath: '/oggi'
-      preLoaderRoute: typeof GestionaleOggiRouteImport
-      parentRoute: typeof GestionaleRoute
-    }
     '/_gestionale/estratti-conto_/archivio': {
       id: '/_gestionale/estratti-conto_/archivio'
       path: '/estratti-conto/archivio'
       fullPath: '/estratti-conto/archivio'
       preLoaderRoute: typeof GestionaleEstrattiContoArchivioRouteImport
+      parentRoute: typeof GestionaleRoute
+    }
+    '/_gestionale/oggi/': {
+      id: '/_gestionale/oggi/'
+      path: '/oggi'
+      fullPath: '/oggi/'
+      preLoaderRoute: typeof GestionaleOggiIndexRouteImport
       parentRoute: typeof GestionaleRoute
     }
     '/_gestionale/$macro/$sotto/$': {
@@ -209,6 +313,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/$macro/$sotto/$'
       preLoaderRoute: typeof GestionaleMacroSottoSplatRouteImport
       parentRoute: typeof GestionaleMacroRoute
+    }
+    '/_gestionale/acquisti/fatture-ricevute/fatture': {
+      id: '/_gestionale/acquisti/fatture-ricevute/fatture'
+      path: '/acquisti/fatture-ricevute/fatture'
+      fullPath: '/acquisti/fatture-ricevute/fatture'
+      preLoaderRoute: typeof GestionaleAcquistiFattureRicevuteFattureRouteImport
+      parentRoute: typeof GestionaleRoute
+    }
+    '/_gestionale/acquisti/fatture-ricevute/fatture-estere': {
+      id: '/_gestionale/acquisti/fatture-ricevute/fatture-estere'
+      path: '/acquisti/fatture-ricevute/fatture-estere'
+      fullPath: '/acquisti/fatture-ricevute/fatture-estere'
+      preLoaderRoute: typeof GestionaleAcquistiFattureRicevuteFattureEstereRouteImport
+      parentRoute: typeof GestionaleRoute
+    }
+    '/_gestionale/acquisti/fornitori/fornitori': {
+      id: '/_gestionale/acquisti/fornitori/fornitori'
+      path: '/acquisti/fornitori/fornitori'
+      fullPath: '/acquisti/fornitori/fornitori'
+      preLoaderRoute: typeof GestionaleAcquistiFornitoriFornitoriRouteImport
+      parentRoute: typeof GestionaleRoute
     }
     '/_gestionale/archivio/impostazioni/novita': {
       id: '/_gestionale/archivio/impostazioni/novita'
@@ -222,6 +347,41 @@ declare module '@tanstack/react-router' {
       path: '/contabilita/prima-nota/prima-nota'
       fullPath: '/contabilita/prima-nota/prima-nota'
       preLoaderRoute: typeof GestionaleContabilitaPrimaNotaPrimaNotaRouteImport
+      parentRoute: typeof GestionaleRoute
+    }
+    '/_gestionale/fisco/f24-e-dichiarazioni/f24': {
+      id: '/_gestionale/fisco/f24-e-dichiarazioni/f24'
+      path: '/fisco/f24-e-dichiarazioni/f24'
+      fullPath: '/fisco/f24-e-dichiarazioni/f24'
+      preLoaderRoute: typeof GestionaleFiscoF24EDichiarazioniF24RouteImport
+      parentRoute: typeof GestionaleRoute
+    }
+    '/_gestionale/oggi/scadenze/calendario-e-scadenze': {
+      id: '/_gestionale/oggi/scadenze/calendario-e-scadenze'
+      path: '/oggi/scadenze/calendario-e-scadenze'
+      fullPath: '/oggi/scadenze/calendario-e-scadenze'
+      preLoaderRoute: typeof GestionaleOggiScadenzeCalendarioEScadenzeRouteImport
+      parentRoute: typeof GestionaleRoute
+    }
+    '/_gestionale/pagamenti/da-pagare/da-pagare': {
+      id: '/_gestionale/pagamenti/da-pagare/da-pagare'
+      path: '/pagamenti/da-pagare/da-pagare'
+      fullPath: '/pagamenti/da-pagare/da-pagare'
+      preLoaderRoute: typeof GestionalePagamentiDaPagareDaPagareRouteImport
+      parentRoute: typeof GestionaleRoute
+    }
+    '/_gestionale/vendite/chiusure-e-cassa/corrispettivi': {
+      id: '/_gestionale/vendite/chiusure-e-cassa/corrispettivi'
+      path: '/vendite/chiusure-e-cassa/corrispettivi'
+      fullPath: '/vendite/chiusure-e-cassa/corrispettivi'
+      preLoaderRoute: typeof GestionaleVenditeChiusureECassaCorrispettiviRouteImport
+      parentRoute: typeof GestionaleRoute
+    }
+    '/_gestionale/vendite/fatture-emesse/fatture-emesse': {
+      id: '/_gestionale/vendite/fatture-emesse/fatture-emesse'
+      path: '/vendite/fatture-emesse/fatture-emesse'
+      fullPath: '/vendite/fatture-emesse/fatture-emesse'
+      preLoaderRoute: typeof GestionaleVenditeFattureEmesseFattureEmesseRouteImport
       parentRoute: typeof GestionaleRoute
     }
   }
@@ -242,21 +402,45 @@ const GestionaleMacroRouteWithChildren = GestionaleMacroRoute._addFileChildren(
 interface GestionaleRouteChildren {
   GestionaleMacroRoute: typeof GestionaleMacroRouteWithChildren
   GestionaleEstrattiContoRoute: typeof GestionaleEstrattiContoRoute
-  GestionaleOggiRoute: typeof GestionaleOggiRoute
   GestionaleEstrattiContoArchivioRoute: typeof GestionaleEstrattiContoArchivioRoute
+  GestionaleOggiIndexRoute: typeof GestionaleOggiIndexRoute
+  GestionaleAcquistiFattureRicevuteFattureRoute: typeof GestionaleAcquistiFattureRicevuteFattureRoute
+  GestionaleAcquistiFattureRicevuteFattureEstereRoute: typeof GestionaleAcquistiFattureRicevuteFattureEstereRoute
+  GestionaleAcquistiFornitoriFornitoriRoute: typeof GestionaleAcquistiFornitoriFornitoriRoute
   GestionaleArchivioImpostazioniNovitaRoute: typeof GestionaleArchivioImpostazioniNovitaRoute
   GestionaleContabilitaPrimaNotaPrimaNotaRoute: typeof GestionaleContabilitaPrimaNotaPrimaNotaRoute
+  GestionaleFiscoF24EDichiarazioniF24Route: typeof GestionaleFiscoF24EDichiarazioniF24Route
+  GestionaleOggiScadenzeCalendarioEScadenzeRoute: typeof GestionaleOggiScadenzeCalendarioEScadenzeRoute
+  GestionalePagamentiDaPagareDaPagareRoute: typeof GestionalePagamentiDaPagareDaPagareRoute
+  GestionaleVenditeChiusureECassaCorrispettiviRoute: typeof GestionaleVenditeChiusureECassaCorrispettiviRoute
+  GestionaleVenditeFattureEmesseFattureEmesseRoute: typeof GestionaleVenditeFattureEmesseFattureEmesseRoute
 }
 
 const GestionaleRouteChildren: GestionaleRouteChildren = {
   GestionaleMacroRoute: GestionaleMacroRouteWithChildren,
   GestionaleEstrattiContoRoute: GestionaleEstrattiContoRoute,
-  GestionaleOggiRoute: GestionaleOggiRoute,
   GestionaleEstrattiContoArchivioRoute: GestionaleEstrattiContoArchivioRoute,
+  GestionaleOggiIndexRoute: GestionaleOggiIndexRoute,
+  GestionaleAcquistiFattureRicevuteFattureRoute:
+    GestionaleAcquistiFattureRicevuteFattureRoute,
+  GestionaleAcquistiFattureRicevuteFattureEstereRoute:
+    GestionaleAcquistiFattureRicevuteFattureEstereRoute,
+  GestionaleAcquistiFornitoriFornitoriRoute:
+    GestionaleAcquistiFornitoriFornitoriRoute,
   GestionaleArchivioImpostazioniNovitaRoute:
     GestionaleArchivioImpostazioniNovitaRoute,
   GestionaleContabilitaPrimaNotaPrimaNotaRoute:
     GestionaleContabilitaPrimaNotaPrimaNotaRoute,
+  GestionaleFiscoF24EDichiarazioniF24Route:
+    GestionaleFiscoF24EDichiarazioniF24Route,
+  GestionaleOggiScadenzeCalendarioEScadenzeRoute:
+    GestionaleOggiScadenzeCalendarioEScadenzeRoute,
+  GestionalePagamentiDaPagareDaPagareRoute:
+    GestionalePagamentiDaPagareDaPagareRoute,
+  GestionaleVenditeChiusureECassaCorrispettiviRoute:
+    GestionaleVenditeChiusureECassaCorrispettiviRoute,
+  GestionaleVenditeFattureEmesseFattureEmesseRoute:
+    GestionaleVenditeFattureEmesseFattureEmesseRoute,
 }
 
 const GestionaleRouteWithChildren = GestionaleRoute._addFileChildren(

@@ -25,6 +25,19 @@ const CARTA_OTTOBRE = [
   { documento_id: 'c1a7', ordine: 5, data: '2026-10-07', descrizione: 'Subito Milano', importo: 31.6 },
 ]
 
+const P = JSON.parse(readFileSync(new URL('./dati-pagine.json', import.meta.url), 'utf8'))
+
+const NUOVE = [
+  ['Fatture ricevute', '/acquisti/fatture-ricevute/fatture?mese=2026-11', /fatture? da sistemare|40 fatture/],
+  ['Fatture estere', '/acquisti/fatture-ricevute/fatture-estere', /Pagata con carta aziendale/],
+  ['Fatture emesse', '/vendite/fatture-emesse/fatture-emesse', /13 fatture/],
+  ['Fornitori', '/acquisti/fornitori/fornitori', /fornitor/],
+  ['Corrispettivi', '/vendite/chiusure-e-cassa/corrispettivi?mese=2026-11', /29 chiusure/],
+  ['Da pagare', '/pagamenti/da-pagare/da-pagare', /119 fatture aperte/],
+  ['F24', '/fisco/f24-e-dichiarazioni/f24', /34 versamenti/],
+  ['Calendario e scadenze', '/oggi/scadenze/calendario-e-scadenze', /scadenz/],
+] as const
+
 async function preparaPagina(page: Page) {
   const sessione = { access_token: 'prova', refresh_token: 'prova', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, user: { id: 'u', aud: 'authenticated', role: 'authenticated', email: 'titolare@esempio.it', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01' } }
   await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [CHIAVE_SESSIONE, JSON.stringify(sessione)])
@@ -35,7 +48,7 @@ async function preparaPagina(page: Page) {
     const json = (b: unknown) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(b) })
     if (p.endsWith('/rpc/da_caricare')) return json(VOCI_DA_CARICARE)
     if (p.endsWith('/rpc/cose_da_guardare')) return json(COSE)
-    if (p.endsWith('/calendario_scadenze')) return json([{ scadenza: '2026-12-16', titolo: "Ritenute d'acconto 1040 di novembre", importo: 210, origine: 'Tributi', pagina: null }, { scadenza: '2026-12-24', titolo: 'Rata 51 del mutuo', importo: 512.17, origine: 'Mutui', pagina: null }, { scadenza: '2026-12-16', titolo: 'IVA del mese', importo: null, origine: 'Calendario fiscale', pagina: null }])
+    if (p.endsWith('/calendario_scadenze') && q.get('scadenza')) return json([{ scadenza: '2026-12-16', titolo: "Ritenute d'acconto 1040 di novembre", importo: 210, origine: 'Tributi', pagina: null }, { scadenza: '2026-12-24', titolo: 'Rata 51 del mutuo', importo: 512.17, origine: 'Mutui', pagina: null }, { scadenza: '2026-12-16', titolo: 'IVA del mese', importo: null, origine: 'Calendario fiscale', pagina: null }])
     if (p.endsWith('/prima_nota_cassa_libro')) {
       const dal = (q.getAll('data').find((x) => x.startsWith('gte.')) ?? '').slice(4)
       const lt = (q.getAll('data').find((x) => x.startsWith('lt.')) ?? '').slice(3)
@@ -46,7 +59,18 @@ async function preparaPagina(page: Page) {
     if (p.endsWith('/conti')) return json({ id: 'bpm' })
     if (p.endsWith('/movimenti_banca')) return json(VERI.movimenti.filter((r: { data_contabile: string; importo: number }) => r.data_contabile.startsWith('2026-11') && r.importo < 0))
     if (p.endsWith('/carte_movimenti')) return json(CARTA_OTTOBRE)
-    if (p.endsWith('/fatture_estere')) return json([])
+    if (p.endsWith('/fatture_estere') && !q.get('select')?.includes('metodo_letto')) return json([])
+    if (p.endsWith('/fatture_pagamento_controllo')) return json(P.fatture)
+    if (p.endsWith('/fatture_estere_autofattura_controllo')) return json(P.estere_c)
+    if (p.endsWith('/fatture_estere') && q.get('select')?.includes('metodo_letto')) return json(P.estere_f)
+    if (p.endsWith('/fatture_emesse')) return json(P.emesse)
+    if (p.endsWith('/fornitori_scheda')) return json(P.fornitori)
+    if (p.endsWith('/corrispettivi')) return json(P.corr)
+    if (p.endsWith('/fatture_da_pagare')) return json(P.dapagare)
+    if (p.endsWith('/f24_elenco')) return json(P.f24)
+    if (p.endsWith('/f24_banca_collegati')) return json(P.f24b)
+    if (p.endsWith('/f24_modelli')) return json(P.modelli)
+    if (p.endsWith('/calendario_scadenze') && !q.get('scadenza')) return json(P.cal)
     if (p.endsWith('/banca_movimenti_spiegati')) return json(VERI.spiegati)
     if (p.endsWith('/prima_nota_banca_libro')) return json([{ movimento_id: VERI.movimenti.find((r: { descrizione: string }) => r.descrizione.includes('0208770012')).id, fornitore: 'KIMBO S.P.A.', fatture: '0070035603' }])
     if (p.endsWith('/f24_banca_quietanze_cassetto')) return json([
@@ -125,3 +149,15 @@ test('senza sessione si va all’accesso', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Accedi al gestionale' })).toBeVisible()
   await senzaScorrimentoLaterale(page)
 })
+
+for (const [titolo, indirizzo, atteso] of NUOVE) {
+  test(`pagina ${titolo}`, async ({ page }, info) => {
+    await preparaPagina(page)
+    await page.goto(indirizzo)
+    await expect(page.getByRole('heading', { level: 1, name: titolo })).toBeVisible()
+    await expect(page.getByText(atteso).first()).toBeVisible()
+    await expect(page.getByText('Lettura non riuscita')).toHaveCount(0)
+    await senzaScorrimentoLaterale(page)
+    await page.screenshot({ path: `prove/foto/${titolo.replace(/ /g, '-').toLowerCase()}-${info.project.name}.png`, fullPage: true })
+  })
+}

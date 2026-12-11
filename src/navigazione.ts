@@ -57,7 +57,7 @@ export const NAVIGAZIONE: MacroCategoria[] = [
       {
         titolo: 'Scadenze',
         pagine: [
-          { titolo: 'Calendario e scadenze', percorso: '/oggi/scadenze/calendario-e-scadenze', vecchio: 's6/calendario', pronta: false },
+          { titolo: 'Calendario e scadenze', percorso: '/oggi/scadenze/calendario-e-scadenze', vecchio: 's6/calendario', pronta: true },
         ],
       },
     ],
@@ -146,14 +146,14 @@ export const NAVIGAZIONE: MacroCategoria[] = [
       {
         titolo: 'Fatture ricevute',
         pagine: [
-          { titolo: 'Fatture', percorso: '/acquisti/fatture-ricevute/fatture', vecchio: 's2/fatture', pronta: false },
-          { titolo: 'Fatture estere', percorso: '/acquisti/fatture-ricevute/fatture-estere', vecchio: 's2/estere', pronta: false },
+          { titolo: 'Fatture', percorso: '/acquisti/fatture-ricevute/fatture', vecchio: 's2/fatture', pronta: true },
+          { titolo: 'Fatture estere', percorso: '/acquisti/fatture-ricevute/fatture-estere', vecchio: 's2/estere', pronta: true },
         ],
       },
       {
         titolo: 'Fornitori',
         pagine: [
-          { titolo: 'Fornitori', percorso: '/acquisti/fornitori/fornitori', vecchio: 's2/fornitori', pronta: false },
+          { titolo: 'Fornitori', percorso: '/acquisti/fornitori/fornitori', vecchio: 's2/fornitori', pronta: true },
         ],
       },
       {
@@ -186,7 +186,7 @@ export const NAVIGAZIONE: MacroCategoria[] = [
       {
         titolo: 'Chiusure e cassa',
         pagine: [
-          { titolo: 'Corrispettivi', percorso: '/vendite/chiusure-e-cassa/corrispettivi', vecchio: 's2/corrispettivi', pronta: false },
+          { titolo: 'Corrispettivi', percorso: '/vendite/chiusure-e-cassa/corrispettivi', vecchio: 's2/corrispettivi', pronta: true },
           { titolo: 'Cassa', percorso: '/vendite/chiusure-e-cassa/cassa', vecchio: 's3/cassa', pronta: false },
           { titolo: 'Coerenza POS', percorso: '/vendite/chiusure-e-cassa/coerenza-pos', vecchio: 's3/coerenza', pronta: false },
         ],
@@ -194,7 +194,7 @@ export const NAVIGAZIONE: MacroCategoria[] = [
       {
         titolo: 'Fatture emesse',
         pagine: [
-          { titolo: 'Fatture emesse', percorso: '/vendite/fatture-emesse/fatture-emesse', vecchio: 's2/emesse', pronta: false },
+          { titolo: 'Fatture emesse', percorso: '/vendite/fatture-emesse/fatture-emesse', vecchio: 's2/emesse', pronta: true },
         ],
       },
       {
@@ -216,7 +216,7 @@ export const NAVIGAZIONE: MacroCategoria[] = [
       {
         titolo: 'Da pagare',
         pagine: [
-          { titolo: 'Da pagare', percorso: '/pagamenti/da-pagare/da-pagare', vecchio: 's3/pagare', pronta: false },
+          { titolo: 'Da pagare', percorso: '/pagamenti/da-pagare/da-pagare', vecchio: 's3/pagare', pronta: true },
           { titolo: 'Previsione di cassa', percorso: '/pagamenti/da-pagare/previsione-di-cassa', vecchio: 's3/previsione', pronta: false },
         ],
       },
@@ -346,7 +346,7 @@ export const NAVIGAZIONE: MacroCategoria[] = [
       {
         titolo: 'F24 e dichiarazioni',
         pagine: [
-          { titolo: 'F24', percorso: '/fisco/f24-e-dichiarazioni/f24', vecchio: 's6/f24', pronta: false },
+          { titolo: 'F24', percorso: '/fisco/f24-e-dichiarazioni/f24', vecchio: 's6/f24', pronta: true },
           { titolo: '770 e dichiarazioni', percorso: '/fisco/f24-e-dichiarazioni/770-e-dichiarazioni', vecchio: 's6/770', pronta: false },
           { titolo: 'IVA', percorso: '/fisco/f24-e-dichiarazioni/iva', vecchio: 's6/iva', pronta: false },
           { titolo: 'INPS', percorso: '/fisco/f24-e-dichiarazioni/inps', vecchio: 's6/inps', pronta: false },

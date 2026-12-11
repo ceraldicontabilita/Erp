@@ -9,7 +9,7 @@ import { Lettura } from '@/components/comuni/lettura'
 import { Stato } from '@/components/comuni/stato'
 import { Vai } from '@/components/vai'
 
-export const Route = createFileRoute('/_gestionale/oggi')({ component: Oggi })
+export const Route = createFileRoute('/_gestionale/oggi/')({ component: Oggi })
 
 const PAROLA = { rosso: 'Da fare', giallo: 'Da controllare', info: 'Da sapere' } as const
 
