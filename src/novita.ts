@@ -3,6 +3,15 @@ export type Novita = { data: string; titolo: string; righe: string[] }
 
 export const NOVITA: Novita[] = [
   {
+    data: '2026-12-11',
+    titolo: 'F24 pagati provati dalla quietanza dell’Agenzia',
+    righe: [
+      'Un addebito F24 in banca è pagato se il Cassetto fiscale ha la quietanza con il protocollo: il modello non serve.',
+      'I 4 addebiti del 18/11/2026 non sono più tra i pagamenti senza F24.',
+      'Sanzioni e interessi del ravvedimento si riconoscono dai codici tributo della quietanza.',
+    ],
+  },
+  {
     data: '2026-12-10',
     titolo: 'Fatture Anthropic lette e giorni chiusi il giorno dopo',
     righe: [

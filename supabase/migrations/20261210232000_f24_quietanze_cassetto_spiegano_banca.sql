@@ -27,8 +27,8 @@ as $$
          coalesce(r.rav, false), coalesce(r.codici_rav, '{}'), coalesce(r.tributi, '{}')
     from coppie c
     left join lateral (
-      select bool_or(coalesce(t.descrizione_ade, t.etichetta) ~* 'ravvedimento|^interessi') rav,
-             array_agg(distinct x.codice) filter (where coalesce(t.descrizione_ade, t.etichetta) ~* 'ravvedimento|^interessi') codici_rav,
+      select bool_or(coalesce(nullif(t.descrizione_ade, ''), t.etichetta) ~* 'ravvedimento|^interessi') rav,
+             array_agg(distinct x.codice) filter (where coalesce(nullif(t.descrizione_ade, ''), t.etichetta) ~* 'ravvedimento|^interessi') codici_rav,
              array_agg(distinct x.codice) tributi
         from public.cassetto_f24_righe x
         left join public.codici_tributo t on t.codice = x.codice and t.tipo = 'codice_tributo'
