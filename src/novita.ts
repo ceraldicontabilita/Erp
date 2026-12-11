@@ -4,6 +4,20 @@ export type Novita = { data: string; titolo: string; righe: string[] }
 export const NOVITA: Novita[] = [
   {
     data: '2026-12-11',
+    titolo: 'Otto pagine nuove collegate al database',
+    righe: [
+      'Fatture ricevute: mese o anno, con lo stato del pagamento e «Mostra solo queste» per quelle da sistemare.',
+      'Fatture estere: autofattura e pagamento aziendale (carta, PayPal, banca, SumUp).',
+      'Fatture emesse: ai clienti (già nei corrispettivi o in più) e autofatture.',
+      'Fornitori: cassa o banca, numero di fatture e ultima fattura.',
+      'Corrispettivi: chiusure del mese, con la chiusura fatta il giorno dopo segnata.',
+      'Da pagare: fatture aperte divise per «bonifico da trovare», «da decidere», «da verificare».',
+      'F24: versati con l’addebito in banca, e i modelli da pagare.',
+      'Calendario e scadenze: tutte le scadenze da oggi in poi o passate.',
+    ],
+  },
+  {
+    data: '2026-12-11',
     titolo: 'Estratti conto: F24 e fatture al posto di «Da spiegare»',
     righe: [
       'Gli addebiti F24 si leggono «Agenzia delle Entrate · F24 del …» e mostrano la quietanza che li prova, con il ravvedimento se c’è.',

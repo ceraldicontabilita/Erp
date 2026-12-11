@@ -14,3 +14,13 @@ export function dati<T>(r: { data: T | null; error: { message: string } | null }
   if (r.error) throw new Error(r.error.message)
   return r.data as T
 }
+
+/** Legge tutte le righe a pagine da 1000 (il limite del database per ogni lettura). */
+export async function tutte<T>(pagina: (da: number, a: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
+  const out: T[] = []
+  for (let da = 0; ; da += 1000) {
+    const r = dati(await pagina(da, da + 999))
+    out.push(...r)
+    if (r.length < 1000) return out
+  }
+}
