@@ -42,20 +42,37 @@ function ultimoGiorno(al: string): string {
   return d.toISOString().slice(0, 10)
 }
 
+// L'addebito F24 dell'estratto («I24 AGENZIA ENTRATE … DATA INCASSO 16/11/2026 …») si legge come «Agenzia delle Entrate · F24 del 16/11/2026».
+export function aChi(descrizione: string): string {
+  const f24 = /^(i24 agenzia entrate|f24 telematico)/i.test(descrizione)
+  if (!f24) return descrizione
+  const g = /data incasso (\d{2}\/\d{2}\/\d{4})/i.exec(descrizione)
+  return `Agenzia delle Entrate · F24${g ? ` del ${g[1]}` : ''}`
+}
+
 async function pagamenti(conto: ContoId, dal: string, al: string): Promise<Pagamento[]> {
   if (conto === 'bpm-5462') {
     const c = await db.from('conti').select('id').like('iban', '%5462').maybeSingle()
     if (c.error) throw new Error(c.error.message)
     if (!c.data) throw new Error('Conto Banco BPM 5462 non trovato')
     const contoId = c.data.id
-    const [m, s] = await Promise.all([
+    const [m, s, q, l] = await Promise.all([
       db.from('movimenti_banca').select('id,data_contabile,importo,descrizione,riga').eq('conto_id', contoId).lt('importo', 0).gte('data_contabile', dal).lt('data_contabile', al).order('data_contabile').order('riga'),
       db.from('banca_movimenti_spiegati').select('id,spiegazione').gte('data_contabile', dal).lt('data_contabile', al),
+      // F24 pagato: basta la quietanza del Cassetto con il protocollo dell'Agenzia (decisione del titolare, 11/12/2026)
+      db.from('f24_banca_quietanze_cassetto').select('movimento_id,protocollo,data_versamento,ravvedimento').gte('data_contabile', dal).lt('data_contabile', al),
+      // quale fattura paga il movimento, e a chi
+      db.from('prima_nota_banca_libro').select('movimento_id,fornitore,fatture').gte('data', dal).lt('data', al).not('fatture', 'is', null),
     ])
+    const fatture = new Map(dati(l).map((x) => [x.movimento_id, `Fattura ${x.fatture}${x.fornitore ? ` · ${x.fornitore}` : ''}`]))
     const spieg = new Map(dati(s).map((x) => [x.id, x.spiegazione]))
+    const quietanze = new Map(dati(q).map((x) => [x.movimento_id, x]))
     return dati(m).map((r) => {
-      const prova = spieg.get(r.id) ?? null
-      return { data: r.data_contabile, a: r.descrizione, importo: -r.importo, prova, manca: prova ? undefined : 'spiegazione' }
+      const qt = quietanze.get(r.id)
+      const prova = qt
+        ? `F24 pagato · quietanza ${qt.protocollo ?? ''}${qt.ravvedimento ? ' · con ravvedimento (sanzioni e interessi)' : ''}`
+        : (fatture.get(r.id) ?? spieg.get(r.id) ?? null)
+      return { data: r.data_contabile, a: aChi(r.descrizione), importo: -r.importo, prova, manca: prova ? undefined : 'spiegazione' }
     })
   }
   if (conto === 'nexi-9998') {

@@ -4,6 +4,15 @@ export type Novita = { data: string; titolo: string; righe: string[] }
 export const NOVITA: Novita[] = [
   {
     data: '2026-12-11',
+    titolo: 'Estratti conto: F24 e fatture al posto di «Da spiegare»',
+    righe: [
+      'Gli addebiti F24 si leggono «Agenzia delle Entrate · F24 del …» e mostrano la quietanza che li prova, con il ravvedimento se c’è.',
+      'I pagamenti che chiudono una fattura mostrano numero e fornitore.',
+      'A novembre restano da spiegare solo mutuo, un addebito PayPal e un addebito Leasys.',
+    ],
+  },
+  {
+    data: '2026-12-11',
     titolo: 'F24 pagati provati dalla quietanza dell’Agenzia',
     righe: [
       'Un addebito F24 in banca è pagato se il Cassetto fiscale ha la quietanza con il protocollo: il modello non serve.',

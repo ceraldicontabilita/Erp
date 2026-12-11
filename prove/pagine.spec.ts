@@ -48,6 +48,13 @@ async function preparaPagina(page: Page) {
     if (p.endsWith('/carte_movimenti')) return json(CARTA_OTTOBRE)
     if (p.endsWith('/fatture_estere')) return json([])
     if (p.endsWith('/banca_movimenti_spiegati')) return json(VERI.spiegati)
+    if (p.endsWith('/prima_nota_banca_libro')) return json([{ movimento_id: VERI.movimenti.find((r: { descrizione: string }) => r.descrizione.includes('0208770012')).id, fornitore: 'KIMBO S.P.A.', fatture: '0070035603' }])
+    if (p.endsWith('/f24_banca_quietanze_cassetto')) return json([
+      { movimento_id: 1071, protocollo: '26111613594255850/000001', data_versamento: '2026-11-16', ravvedimento: true },
+      { movimento_id: 1072, protocollo: '26111613594255850/000002', data_versamento: '2026-11-16', ravvedimento: true },
+      { movimento_id: 1073, protocollo: '26111612394735024/000004', data_versamento: '2026-11-16', ravvedimento: false },
+      { movimento_id: 1074, protocollo: '26111613594255850/000003', data_versamento: '2026-11-16', ravvedimento: false },
+    ])
     if (p.endsWith('/estratti_documenti')) return json([{ conto: 'conto IT13X0503403406000000005462', al: '2026-11-30' }, { conto: 'carta finale 9998', al: '2026-10-31' }])
     return json([])
   })
@@ -75,9 +82,13 @@ test('Estratti conto', async ({ page }, info) => {
   await expect(page.getByText('Caricato fino al 30/11/2026')).toBeVisible()
   // solo i pagamenti fatti, niente entrate
   await expect(page.getByText('32 pagamenti')).toBeVisible()
-  await expect(page.getByText('7 pagamenti senza spiegazione')).toBeVisible()
+  // gli F24 del 18/11 sono pagati: li prova la quietanza del Cassetto con il protocollo
+  await expect(page.getByText('3 pagamenti senza spiegazione')).toBeVisible()
+  await expect(page.getByText('Agenzia delle Entrate · F24 del 16/11/2026')).toHaveCount(4)
+  await expect(page.getByText(/quietanza 26111613594255850\/000001 · con ravvedimento/)).toBeVisible()
   await page.getByPlaceholder('Cerca testo o importo').fill('assegno')
   await expect(page.getByText('6 pagamenti')).toBeVisible()
+  await expect(page.getByText('Fattura 0070035603 · KIMBO S.P.A.')).toBeVisible()
   await senzaScorrimentoLaterale(page)
   await page.screenshot({ path: `prove/foto/estratti-${info.project.name}.png`, fullPage: true })
 })

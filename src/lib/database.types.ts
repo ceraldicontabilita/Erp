@@ -23,6 +23,7 @@ export type Database = {
       prima_nota_sumup_libro: Vista<{ seq: number | null; codice: string | null; data: string | null; descrizione: string | null; dettaglio: string | null; entrata: number | null; uscita: number | null; saldo: number | null }>
       estratti_documenti: Vista<{ gruppo: string | null; societa: string | null; conto: string | null; tipo: string | null; mese: string | null; dal: string | null; al: string | null; dettaglio: string | null; documento_id: string | null; nome_file: string | null; drive_id: string | null }>
       banca_movimenti_spiegati: Vista<{ id: number | null; data_contabile: string | null; importo: number | null; descrizione: string | null; spiegazione: string | null }>
+      f24_banca_quietanze_cassetto: Vista<{ movimento_id: number | null; data_contabile: string | null; importo: number | null; protocollo: string | null; data_versamento: string | null; moduli: number | null; protocolli: string[] | null; ravvedimento: boolean | null; codici_ravvedimento: string[] | null; tributi: string[] | null }>
       calendario_scadenze: Vista<{ origine: string | null; scadenza: string | null; titolo: string | null; importo: number | null; dettaglio: string | null; stato: string | null; giorni: number | null; pagina: string | null }>
     }
     Functions: {
